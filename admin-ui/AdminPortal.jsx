@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AdminSidebar, ADMIN_NAV_ITEMS } from './components/AdminSidebar';
 import { AdminHeader } from './components/AdminHeader';
 import { KpiCards } from './components/KpiCards';
@@ -8,63 +8,277 @@ import { TransactionsTable } from './components/TransactionsTable';
 import { UpcomingClasses } from './components/UpcomingClasses';
 import { CourseManagementForm } from './components/CourseManagementModal';
 import { BookManagementForm } from './components/BookManagementModal';
-import { COURSES, BOOKS } from '../src/data/mockData';
-import { Plus, Trash2, Edit, X, CheckCircle2 } from 'lucide-react';
-
-const REGISTERED_USERS = [
-  { name: 'Rajesh K.', email: 'rajesh.k@gmail.com', phone: '+91 98450 12345', course: 'Vasthu Shastra Foundation', books: 'Vasthu Shastra Essentials', status: 'Active' },
-  { name: 'Priya M.', email: 'priya.m@yahoo.com', phone: '+91 97412 89012', course: 'None', books: 'Basics of Astrology', status: 'Active' },
-  { name: 'Anil S.', email: 'anil.s@outlook.com', phone: '+91 99880 34567', course: 'Fundamentals of Astrology', books: 'None', status: 'Active' },
-  { name: 'Sunitha R.', email: 'sunitha.r@gmail.com', phone: '+91 94480 67890', course: 'None', books: 'Vasthu Shastra Essentials', status: 'Active' },
-];
+import { apiFetch, getAdminToken, setAdminToken, subscribeCatalogEvents } from '../src/lib/api';
+import { Plus, Trash2, Edit, X, CheckCircle2, AlertCircle, Lock, Eye, EyeOff, LogOut } from 'lucide-react';
 
 /**
- * Responsive Admin Portal supporting mobile drawer + bottom tabs,
- * stacked mobile lists/cards, and full desktop analytics workspace.
+ * Responsive Admin Portal with JWT authentication, real database CRUD,
+ * AWS S3 media uploads, publish/unpublish controls, and live SSE sync.
  */
 export function AdminPortal() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [adminUser, setAdminUser] = useState(null);
+  const [loginEmail, setLoginEmail] = useState('admin@realvaastu.in');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [courseList, setCourseList] = useState(COURSES);
-  const [bookList, setBookList] = useState(BOOKS);
-  const [showAddCourseModal, setShowAddCourseModal] = useState(false);
-  const [showAddBookModal, setShowAddBookModal] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3000);
+  const [courseList, setCourseList] = useState([]);
+  const [bookList, setBookList] = useState([]);
+  const [userList, setUserList] = useState([]);
+  const [dashboardStats, setDashboardStats] = useState(undefined);
+  const [transactions, setTransactions] = useState(undefined);
+  const [upcomingClasses, setUpcomingClasses] = useState(undefined);
+
+  const [editingCourse, setEditingCourse] = useState(null);
+  const [showCourseModal, setShowCourseModal] = useState(false);
+  const [editingBook, setEditingBook] = useState(null);
+  const [showBookModal, setShowBookModal] = useState(false);
+
+  const [toast, setToast] = useState({ message: '', type: 'success' });
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast({ message: '', type: 'success' }), 3500);
   };
 
-  const handleSaveCourse = (data) => {
-    setCourseList((prev) => [
-      ...prev,
-      {
-        id: 'c' + (prev.length + 1),
-        category: 'Vasthu',
-        ...data,
-        sessions: '10 Sessions',
-        type: 'Live Classes',
-      },
-    ]);
-    setShowAddCourseModal(false);
-    showToast(`Course "${data.title}" saved successfully!`);
+  const loadAdminData = useCallback(async () => {
+    try {
+      const [dashRes, coursesRes, booksRes, usersRes] = await Promise.all([
+        apiFetch('/api/admin/dashboard', { auth: true }),
+        apiFetch('/api/admin/courses', { auth: true }),
+        apiFetch('/api/admin/books', { auth: true }),
+        apiFetch('/api/admin/users', { auth: true }),
+      ]);
+      setDashboardStats(dashRes.stats);
+      setTransactions(dashRes.recentTransactions);
+      setUpcomingClasses(dashRes.upcomingClasses);
+      setCourseList(coursesRes.courses || []);
+      setBookList(booksRes.books || []);
+      setUserList(usersRes.users || []);
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        setAdminToken('');
+        setAdminUser(null);
+      } else {
+        showToast(err.message || 'Failed to load admin data.', 'error');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const token = getAdminToken();
+    if (!token) {
+      setAuthChecked(true);
+      return;
+    }
+    apiFetch('/api/auth/admin/me', { auth: true })
+      .then((res) => {
+        setAdminUser(res.user);
+        return loadAdminData();
+      })
+      .catch(() => {
+        setAdminToken('');
+        setAdminUser(null);
+      })
+      .finally(() => setAuthChecked(true));
+  }, [loadAdminData]);
+
+  useEffect(() => {
+    if (!adminUser) return undefined;
+    return subscribeCatalogEvents(() => {
+      loadAdminData();
+    });
+  }, [adminUser, loadAdminData]);
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoggingIn(true);
+    try {
+      const res = await apiFetch('/api/auth/admin/login', {
+        method: 'POST',
+        body: { email: loginEmail, password: loginPassword },
+      });
+      setAdminToken(res.token);
+      setAdminUser(res.user);
+      setLoginPassword('');
+      await loadAdminData();
+    } catch (err) {
+      setLoginError(err.message || 'Invalid credentials.');
+    } finally {
+      setLoggingIn(false);
+    }
   };
 
-  const handleSaveBook = (data) => {
-    setBookList((prev) => [
-      ...prev,
-      {
-        id: 'b' + (prev.length + 1),
-        category: 'Vasthu',
-        ...data,
-        pages: 120,
-      },
-    ]);
-    setShowAddBookModal(false);
-    showToast(`Book "${data.title}" saved successfully!`);
+  const handleLogout = () => {
+    setAdminToken('');
+    setAdminUser(null);
   };
+
+  const handleSaveCourse = async (data) => {
+    if (data.id) {
+      await apiFetch(`/api/admin/courses/${data.id}`, {
+        method: 'PUT',
+        auth: true,
+        body: data,
+      });
+      showToast(`Course "${data.title}" updated and synced!`);
+    } else {
+      await apiFetch('/api/admin/courses', {
+        method: 'POST',
+        auth: true,
+        body: data,
+      });
+      showToast(`Course "${data.title}" created and synced!`);
+    }
+    setShowCourseModal(false);
+    setEditingCourse(null);
+    await loadAdminData();
+  };
+
+  const handleToggleCoursePublish = async (course) => {
+    try {
+      await apiFetch(`/api/admin/courses/${course.id}/publish`, {
+        method: 'PATCH',
+        auth: true,
+        body: { published: !course.published },
+      });
+      showToast(`"${course.title}" is now ${!course.published ? 'Published' : 'Unpublished (Draft)'}.`);
+      await loadAdminData();
+    } catch (err) {
+      showToast(err.message || 'Failed to update publish status.', 'error');
+    }
+  };
+
+  const handleDeleteCourse = async (course) => {
+    try {
+      await apiFetch(`/api/admin/courses/${course.id}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+      showToast(`Course "${course.title}" deleted.`);
+      await loadAdminData();
+    } catch (err) {
+      showToast(err.message || 'Failed to delete course.', 'error');
+    }
+  };
+
+  const handleSaveBook = async (data) => {
+    if (data.id) {
+      await apiFetch(`/api/admin/books/${data.id}`, {
+        method: 'PUT',
+        auth: true,
+        body: data,
+      });
+      showToast(`Book "${data.title}" updated and synced!`);
+    } else {
+      await apiFetch('/api/admin/books', {
+        method: 'POST',
+        auth: true,
+        body: data,
+      });
+      showToast(`Book "${data.title}" created and synced!`);
+    }
+    setShowBookModal(false);
+    setEditingBook(null);
+    await loadAdminData();
+  };
+
+  const handleToggleBookPublish = async (book) => {
+    try {
+      await apiFetch(`/api/admin/books/${book.id}/publish`, {
+        method: 'PATCH',
+        auth: true,
+        body: { published: !book.published },
+      });
+      showToast(`"${book.title}" is now ${!book.published ? 'Published' : 'Unpublished (Draft)'}.`);
+      await loadAdminData();
+    } catch (err) {
+      showToast(err.message || 'Failed to update publish status.', 'error');
+    }
+  };
+
+  const handleDeleteBook = async (book) => {
+    try {
+      await apiFetch(`/api/admin/books/${book.id}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+      showToast(`Book "${book.title}" deleted.`);
+      await loadAdminData();
+    } catch (err) {
+      showToast(err.message || 'Failed to delete book.', 'error');
+    }
+  };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-dvh bg-[#F8F9FA] flex items-center justify-center text-sm text-slate-600 font-semibold">
+        Verifying admin session...
+      </div>
+    );
+  }
+
+  if (!adminUser) {
+    return (
+      <div className="min-h-dvh bg-[#F8F9FA] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#047857] flex items-center justify-center">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-slate-900">RealVaastu Admin Portal</h1>
+              <p className="text-xs text-slate-500">Sign in to manage courses, books, S3 media & live sync</p>
+            </div>
+          </div>
+
+          {loginError && (
+            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} className="space-y-4 text-xs">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Admin Email</label>
+              <input
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                required
+                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-[#047857]"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Password</label>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                required
+                placeholder="Enter admin password"
+                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-[#047857]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full py-2.5 bg-[#047857] hover:bg-[#065F46] text-white rounded-xl font-bold shadow-sm transition-all cursor-pointer disabled:opacity-60"
+            >
+              {loggingIn ? 'Signing in...' : 'Sign In to Admin Portal'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   const q = searchQuery.trim().toLowerCase();
   const filteredCourses = !q
@@ -85,8 +299,8 @@ export function AdminPortal() {
       );
 
   const filteredUsers = !q
-    ? REGISTERED_USERS
-    : REGISTERED_USERS.filter(
+    ? userList
+    : userList.filter(
         (u) =>
           u.name.toLowerCase().includes(q) ||
           u.email.toLowerCase().includes(q) ||
@@ -97,7 +311,6 @@ export function AdminPortal() {
   return (
     <div className="min-h-dvh bg-[#F8F9FA] flex flex-col font-sans text-slate-900 overflow-x-hidden">
       <div className="flex-1 flex min-w-0">
-        {/* Responsive Sidebar (desktop rail + mobile drawer) */}
         <AdminSidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -105,7 +318,6 @@ export function AdminPortal() {
           onClose={() => setMobileMenuOpen(false)}
         />
 
-        {/* Main Workspace */}
         <div className="flex-1 min-w-0 flex flex-col">
           <AdminHeader
             activeTab={activeTab}
@@ -115,21 +327,41 @@ export function AdminPortal() {
             onSearchChange={setSearchQuery}
           />
 
+          <div className="px-4 sm:px-6 pt-2 flex items-center justify-end gap-3 text-xs text-slate-500 max-w-[1600px] w-full mx-auto">
+            <span>Signed in as <strong className="text-slate-800">{adminUser.email}</strong></span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Logout</span>
+            </button>
+          </div>
+
           <main className="p-4 sm:p-6 pb-24 lg:pb-8 space-y-4 sm:space-y-6 max-w-[1600px] w-full mx-auto">
-            {toastMessage && (
+            {toast.message && (
               <div
                 role="status"
-                className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[#047857] text-xs font-bold flex items-center justify-between gap-2 shadow-xs"
+                className={`px-4 py-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 shadow-xs ${
+                  toast.type === 'error'
+                    ? 'bg-red-50 border-red-200 text-red-700'
+                    : 'bg-emerald-50 border-emerald-200 text-[#047857]'
+                }`}
               >
                 <span className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{toastMessage}</span>
+                  {toast.type === 'error' ? (
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{toast.message}</span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setToastMessage('')}
+                  onClick={() => setToast({ message: '', type: 'success' })}
                   aria-label="Dismiss notification"
-                  className="p-1 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                  className="p-1 hover:bg-black/5 rounded-lg cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
@@ -139,25 +371,27 @@ export function AdminPortal() {
             {/* ================= VIEW 1: DASHBOARD ================= */}
             {activeTab === 'dashboard' && (
               <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-200">
-                <KpiCards />
+                <KpiCards stats={dashboardStats} />
 
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-start">
-                  {/* Left 8 Cols: Charts & Operations */}
                   <div className="xl:col-span-8 space-y-4 sm:space-y-6 min-w-0">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                       <RevenueChart />
-                      <SalesDonutChart />
+                      <SalesDonutChart stats={dashboardStats} />
                     </div>
 
                     <TransactionsTable
                       searchQuery={searchQuery}
+                      transactions={transactions}
                       onViewAll={() => setActiveTab('transactions')}
                     />
 
-                    <UpcomingClasses onViewAll={() => setActiveTab('classes')} />
+                    <UpcomingClasses
+                      upcomingClasses={upcomingClasses}
+                      onViewAll={() => setActiveTab('classes')}
+                    />
                   </div>
 
-                  {/* Right 4 Cols: Course & Book Quick Forms */}
                   <div className="xl:col-span-4 space-y-4 sm:space-y-6 min-w-0">
                     <CourseManagementForm onSave={handleSaveCourse} onCancel={() => {}} />
                     <BookManagementForm onSave={handleSaveBook} onCancel={() => {}} />
@@ -172,11 +406,14 @@ export function AdminPortal() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg sm:text-xl font-bold text-slate-900">Course &amp; Class Management</h2>
-                    <p className="text-xs text-slate-500">Manage live batches, schedules, meeting links and pricing</p>
+                    <p className="text-xs text-slate-500">Manage live batches, schedules, S3 covers, publish status and pricing</p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShowAddCourseModal(true)}
+                    onClick={() => {
+                      setEditingCourse(null);
+                      setShowCourseModal(true);
+                    }}
                     className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#047857] hover:bg-[#065F46] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
@@ -189,9 +426,14 @@ export function AdminPortal() {
                     <div key={c.id} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 min-w-0">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#047857]">
-                            {c.category}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#047857]">
+                              {c.category}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.published ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {c.published ? 'Published' : 'Draft'}
+                            </span>
+                          </div>
                           <h3 className="text-sm font-bold text-slate-900 mt-2">{c.title}</h3>
                           <p className="text-xs text-slate-500 mt-0.5">{c.sessions} • {c.type}</p>
                         </div>
@@ -212,23 +454,36 @@ export function AdminPortal() {
                         </a>
                       </div>
 
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                         <button
                           type="button"
-                          onClick={() => setShowAddCourseModal(true)}
-                          aria-label={`Edit ${c.title}`}
-                          className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 cursor-pointer"
+                          onClick={() => handleToggleCoursePublish(c)}
+                          className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1 cursor-pointer"
                         >
-                          <Edit className="w-4 h-4" aria-hidden="true" />
+                          {c.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          <span>{c.published ? 'Unpublish' : 'Publish'}</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setCourseList(courseList.filter((item) => item.id !== c.id))}
-                          aria-label={`Delete ${c.title}`}
-                          className="p-2 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCourse(c);
+                              setShowCourseModal(true);
+                            }}
+                            aria-label={`Edit ${c.title}`}
+                            className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 cursor-pointer"
+                          >
+                            <Edit className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCourse(c)}
+                            aria-label={`Delete ${c.title}`}
+                            className="p-2 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -242,11 +497,14 @@ export function AdminPortal() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg sm:text-xl font-bold text-slate-900">Digital Book Inventory</h2>
-                    <p className="text-xs text-slate-500">Manage DRM-protected publications, upload PDFs, and set pricing</p>
+                    <p className="text-xs text-slate-500">Manage publications, upload PDFs & covers to S3, and set pricing</p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShowAddBookModal(true)}
+                    onClick={() => {
+                      setEditingBook(null);
+                      setShowBookModal(true);
+                    }}
                     className="w-full sm:w-auto px-4 py-2.5 sm:py-2 bg-[#047857] hover:bg-[#065F46] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
@@ -259,9 +517,14 @@ export function AdminPortal() {
                     <div key={b.id} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 min-w-0">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">
-                            {b.category}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">
+                              {b.category}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.published ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {b.published ? 'Published' : 'Draft'}
+                            </span>
+                          </div>
                           <h3 className="text-sm font-bold text-slate-900 mt-2">{b.title}</h3>
                           <p className="text-xs text-slate-500 mt-0.5">By {b.author}</p>
                         </div>
@@ -277,23 +540,36 @@ export function AdminPortal() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                         <button
                           type="button"
-                          onClick={() => setShowAddBookModal(true)}
-                          aria-label={`Edit ${b.title}`}
-                          className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 cursor-pointer"
+                          onClick={() => handleToggleBookPublish(b)}
+                          className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1 cursor-pointer"
                         >
-                          <Edit className="w-4 h-4" aria-hidden="true" />
+                          {b.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          <span>{b.published ? 'Unpublish' : 'Publish'}</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setBookList(bookList.filter((item) => item.id !== b.id))}
-                          aria-label={`Delete ${b.title}`}
-                          className="p-2 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBook(b);
+                              setShowBookModal(true);
+                            }}
+                            aria-label={`Edit ${b.title}`}
+                            className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 cursor-pointer"
+                          >
+                            <Edit className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBook(b)}
+                            aria-label={`Delete ${b.title}`}
+                            className="p-2 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -307,7 +583,7 @@ export function AdminPortal() {
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div>
                     <h2 className="text-base sm:text-lg font-bold text-slate-900">Registered Learners</h2>
-                    <p className="text-xs text-slate-500">4,532 Total registered learners and active enrollments</p>
+                    <p className="text-xs text-slate-500">{userList.length} Total registered learners and active enrollments</p>
                   </div>
                 </div>
 
@@ -315,10 +591,9 @@ export function AdminPortal() {
                   <p className="text-xs text-slate-500 text-center py-6">No matching learners found.</p>
                 ) : (
                   <>
-                    {/* Mobile User Cards */}
                     <div className="md:hidden space-y-2.5">
                       {filteredUsers.map((u, i) => (
-                        <div key={i} className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-2">
+                        <div key={u.id || i} className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <h3 className="text-xs font-bold text-slate-900">{u.name}</h3>
@@ -343,7 +618,6 @@ export function AdminPortal() {
                       ))}
                     </div>
 
-                    {/* Desktop Users Table */}
                     <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -357,7 +631,7 @@ export function AdminPortal() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {filteredUsers.map((u, i) => (
-                            <tr key={i} className="hover:bg-slate-50">
+                            <tr key={u.id || i} className="hover:bg-slate-50">
                               <td className="py-3 font-bold text-slate-900">{u.name}</td>
                               <td className="py-3 text-slate-600">
                                 {u.email}
@@ -387,10 +661,10 @@ export function AdminPortal() {
                 {activeTab === 'reports' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     <RevenueChart />
-                    <SalesDonutChart />
+                    <SalesDonutChart stats={dashboardStats} />
                   </div>
                 )}
-                <TransactionsTable searchQuery={searchQuery} />
+                <TransactionsTable searchQuery={searchQuery} transactions={transactions} />
               </div>
             )}
           </main>
@@ -425,7 +699,7 @@ export function AdminPortal() {
       </nav>
 
       {/* ================= ADD/EDIT COURSE MODAL ================= */}
-      {showAddCourseModal && (
+      {showCourseModal && (
         <div
           role="dialog"
           aria-modal="true"
@@ -434,15 +708,19 @@ export function AdminPortal() {
         >
           <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl shadow-2xl">
             <CourseManagementForm
+              initialCourse={editingCourse}
               onSave={handleSaveCourse}
-              onCancel={() => setShowAddCourseModal(false)}
+              onCancel={() => {
+                setShowCourseModal(false);
+                setEditingCourse(null);
+              }}
             />
           </div>
         </div>
       )}
 
       {/* ================= ADD/EDIT BOOK MODAL ================= */}
-      {showAddBookModal && (
+      {showBookModal && (
         <div
           role="dialog"
           aria-modal="true"
@@ -451,8 +729,12 @@ export function AdminPortal() {
         >
           <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl shadow-2xl">
             <BookManagementForm
+              initialBook={editingBook}
               onSave={handleSaveBook}
-              onCancel={() => setShowAddBookModal(false)}
+              onCancel={() => {
+                setShowBookModal(false);
+                setEditingBook(null);
+              }}
             />
           </div>
         </div>

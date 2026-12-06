@@ -8,10 +8,14 @@ dist/
 dist-ssr/
 .vite/
 
-# Environment variables
+# Environment variables & secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.csv
+server/data/*.db
+server/data/*.db-*
 
 # Logs & OS artifacts
 *.log

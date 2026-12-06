@@ -6,11 +6,11 @@ import { RECENT_TRANSACTIONS } from '../../src/data/mockData';
  * Recent transactions component: stacked cards on mobile (< md) and full
  * data table on desktop (md+), with optional search filtering.
  */
-export function TransactionsTable({ searchQuery = '', onViewAll }) {
+export function TransactionsTable({ searchQuery = '', onViewAll, transactions = RECENT_TRANSACTIONS }) {
   const q = searchQuery.trim().toLowerCase();
   const rows = !q
-    ? RECENT_TRANSACTIONS
-    : RECENT_TRANSACTIONS.filter(
+    ? transactions
+    : transactions.filter(
         (tx) =>
           tx.id.toLowerCase().includes(q) ||
           tx.user.toLowerCase().includes(q) ||

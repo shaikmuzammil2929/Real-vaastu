@@ -5,7 +5,16 @@ import { ADMIN_STATS } from '../../src/data/mockData';
 /**
  * Responsive sales breakdown donut chart card.
  */
-export function SalesDonutChart() {
+export function SalesDonutChart({ stats = ADMIN_STATS }) {
+  const totalSales = stats.totalSales ?? ADMIN_STATS.totalSales;
+  const classesPct = stats.classesSalesPct ?? ADMIN_STATS.classesSalesPct;
+  const classesCount = stats.classesSalesCount ?? ADMIN_STATS.classesSalesCount;
+  const booksPct = stats.booksSalesPct ?? ADMIN_STATS.booksSalesPct;
+  const booksCount = stats.booksSalesCount ?? ADMIN_STATS.booksSalesCount;
+  const circumference = 238;
+  const classesDash = Math.round((classesPct / 100) * circumference);
+  const booksDash = circumference - classesDash;
+
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between h-full min-w-0">
       {/* Header */}
@@ -36,7 +45,7 @@ export function SalesDonutChart() {
               fill="none"
               stroke="#047857"
               strokeWidth="14"
-              strokeDasharray="172 238"
+              strokeDasharray={`${classesDash} ${circumference}`}
               strokeDashoffset="0"
               className="transition-all duration-700"
             />
@@ -48,15 +57,15 @@ export function SalesDonutChart() {
               fill="none"
               stroke="#9333EA"
               strokeWidth="14"
-              strokeDasharray="66 238"
-              strokeDashoffset="-172"
+              strokeDasharray={`${booksDash} ${circumference}`}
+              strokeDashoffset={-classesDash}
               className="transition-all duration-700"
             />
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="text-base font-black text-slate-900 leading-none">
-              {ADMIN_STATS.totalSales}
+              {totalSales}
             </span>
             <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
               Total Sales
@@ -71,7 +80,7 @@ export function SalesDonutChart() {
             <div className="flex items-center gap-1.5">
               <span className="font-semibold text-slate-700">Classes</span>
               <span className="font-extrabold text-slate-900">
-                {ADMIN_STATS.classesSalesPct}% ({ADMIN_STATS.classesSalesCount})
+                {classesPct}% ({classesCount})
               </span>
             </div>
           </div>
@@ -81,7 +90,7 @@ export function SalesDonutChart() {
             <div className="flex items-center gap-1.5">
               <span className="font-semibold text-slate-700">Books</span>
               <span className="font-extrabold text-slate-900">
-                {ADMIN_STATS.booksSalesPct}% ({ADMIN_STATS.booksSalesCount})
+                {booksPct}% ({booksCount})
               </span>
             </div>
           </div>

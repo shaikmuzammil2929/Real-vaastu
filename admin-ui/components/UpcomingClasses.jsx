@@ -5,7 +5,7 @@ import { UPCOMING_CLASSES } from '../../src/data/mockData';
 /**
  * Upcoming live class schedule list with mobile-friendly stacked action buttons.
  */
-export function UpcomingClasses({ onViewAll }) {
+export function UpcomingClasses({ onViewAll, upcomingClasses = UPCOMING_CLASSES }) {
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4 min-w-0">
       {/* Header */}
@@ -25,7 +25,7 @@ export function UpcomingClasses({ onViewAll }) {
 
       {/* Class Schedule Rows */}
       <div className="space-y-3">
-        {UPCOMING_CLASSES.map((item, idx) => (
+        {upcomingClasses.map((item, idx) => (
           <div
             key={idx}
             className="p-3 rounded-xl border border-slate-200/90 hover:border-emerald-300 bg-slate-50/50 hover:bg-white transition-all flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"

@@ -1,39 +1,34 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { COURSES, BOOKS } from '../data/mockData';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { COURSES as FALLBACK_COURSES, BOOKS as FALLBACK_BOOKS } from '../data/mockData';
+import { apiFetch, subscribeCatalogEvents } from '../lib/api';
 
 const LearnerContext = createContext(null);
 
-const STORAGE_KEY = 'realvaastu_learner_state_v2';
-
-const DEFAULT_STATE = {
-  enrolledCourseIds: ['c2', 'c1'],
-  courseProgress: { c2: 60, c1: 25 },
-  purchasedBookIds: ['b1'],
-  bookmarkedPages: { b1: [1] },
-  readingProgress: { b1: 1 },
-  profile: {
-    name: 'Rajesh Kumar',
-    initials: 'RK',
-    email: 'rajesh.learner@realvaastu.in',
-    phone: '+91 98450 12345',
-    city: 'Bengaluru, India',
-    preferredLanguage: 'English',
-    liveReminders: true,
-    emailUpdates: true,
-  },
+const DEFAULT_PROFILE = {
+  name: 'Rajesh Kumar',
+  initials: 'RK',
+  email: 'rajesh.learner@realvaastu.in',
+  phone: '+91 98450 12345',
+  city: 'Bengaluru, India',
+  preferredLanguage: 'English',
+  liveReminders: true,
+  emailUpdates: true,
 };
 
 export function LearnerProvider({ children }) {
-  const [state, setState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return { ...DEFAULT_STATE, ...JSON.parse(saved) };
-      }
-    } catch {
-      // Ignore storage read errors
-    }
-    return DEFAULT_STATE;
+  const [courses, setCourses] = useState(FALLBACK_COURSES);
+  const [books, setBooks] = useState(FALLBACK_BOOKS);
+  const [upcomingClasses, setUpcomingClasses] = useState([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+
+  const [state, setState] = useState({
+    enrolledCourseIds: ['c2', 'c1'],
+    courseProgress: { c2: 60, c1: 25 },
+    purchasedBookIds: ['b1'],
+    bookmarkedPages: { b1: [1] },
+    readingProgress: { b1: 1 },
+    profile: DEFAULT_PROFILE,
   });
 
   const [checkoutItem, setCheckoutItem] = useState(null);
@@ -57,13 +52,56 @@ export function LearnerProvider({ children }) {
     },
   ]);
 
-  useEffect(() => {
+  const fetchCatalog = useCallback(async () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage write errors
+      const [coursesRes, booksRes, upcomingRes] = await Promise.all([
+        apiFetch('/api/courses'),
+        apiFetch('/api/books'),
+        apiFetch('/api/upcoming-classes'),
+      ]);
+      if (Array.isArray(coursesRes.courses)) {
+        setCourses(coursesRes.courses);
+      }
+      if (Array.isArray(booksRes.books)) {
+        setBooks(booksRes.books);
+      }
+      if (Array.isArray(upcomingRes.upcomingClasses)) {
+        setUpcomingClasses(upcomingRes.upcomingClasses);
+      }
+      setCatalogError('');
+    } catch (err) {
+      setCatalogError(err.message || 'Unable to load catalog from server.');
+    } finally {
+      setLoadingCatalog(false);
     }
-  }, [state]);
+  }, []);
+
+  const fetchLearnerState = useCallback(async () => {
+    try {
+      const data = await apiFetch('/api/learner/state?userId=u1');
+      setState((prev) => ({
+        enrolledCourseIds: data.enrolledCourseIds || prev.enrolledCourseIds,
+        courseProgress: data.courseProgress || prev.courseProgress,
+        purchasedBookIds: data.purchasedBookIds || prev.purchasedBookIds,
+        bookmarkedPages: data.bookmarkedPages || prev.bookmarkedPages,
+        readingProgress: data.readingProgress || prev.readingProgress,
+        profile: data.profile || prev.profile,
+      }));
+    } catch {
+      // Keep current state if backend is unreachable
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCatalog();
+    fetchLearnerState();
+    const unsubscribe = subscribeCatalogEvents((ev) => {
+      if (!ev?.dashboardOnly) {
+        fetchCatalog();
+      }
+    });
+    return unsubscribe;
+  }, [fetchCatalog, fetchLearnerState]);
 
   const openCheckout = (item, onSuccess) => {
     setCheckoutItem(item);
@@ -75,66 +113,79 @@ export function LearnerProvider({ children }) {
     setCheckoutCallback(null);
   };
 
-  const completePurchase = (item) => {
+  const completePurchase = async (item) => {
     if (!item) return;
     const isCourse = Boolean(item.sessions);
-    setState((prev) => {
-      if (isCourse) {
-        const already = prev.enrolledCourseIds.includes(item.id);
-        return {
-          ...prev,
-          enrolledCourseIds: already
-            ? prev.enrolledCourseIds
-            : [...prev.enrolledCourseIds, item.id],
-          courseProgress: {
-            ...prev.courseProgress,
-            [item.id]: prev.courseProgress[item.id] ?? 10,
-          },
-        };
-      }
-      const alreadyBook = prev.purchasedBookIds.includes(item.id);
-      return {
-        ...prev,
-        purchasedBookIds: alreadyBook
-          ? prev.purchasedBookIds
-          : [...prev.purchasedBookIds, item.id],
-        readingProgress: {
-          ...prev.readingProgress,
-          [item.id]: prev.readingProgress[item.id] ?? 1,
+    try {
+      await apiFetch('/api/learner/purchase', {
+        method: 'POST',
+        body: {
+          userId: 'u1',
+          itemType: isCourse ? 'course' : 'book',
+          itemId: item.id,
+          mode: 'UPI',
         },
-      };
-    });
-
-    if (checkoutCallback) {
-      checkoutCallback(item);
+      });
+      await fetchLearnerState();
+      await fetchCatalog();
+      if (checkoutCallback) {
+        checkoutCallback(item);
+      }
+    } catch (err) {
+      console.error('Purchase failed:', err);
+      throw err;
     }
   };
 
-  const toggleBookmark = (bookId, page) => {
-    setState((prev) => {
-      const existing = prev.bookmarkedPages[bookId] || [];
-      const updated = existing.includes(page)
-        ? existing.filter((p) => p !== page)
-        : [...existing, page];
-      return {
-        ...prev,
-        bookmarkedPages: { ...prev.bookmarkedPages, [bookId]: updated },
-      };
-    });
+  const toggleBookmark = async (bookId, page) => {
+    const existing = state.bookmarkedPages[bookId] || [];
+    const updated = existing.includes(page)
+      ? existing.filter((p) => p !== page)
+      : [...existing, page];
+
+    setState((prev) => ({
+      ...prev,
+      bookmarkedPages: { ...prev.bookmarkedPages, [bookId]: updated },
+    }));
+
+    try {
+      await apiFetch('/api/learner/bookmarks', {
+        method: 'PUT',
+        body: { userId: 'u1', bookId, bookmarks: updated },
+      });
+    } catch {
+      // Non-blocking bookmark sync
+    }
   };
 
-  const setReadingPage = (bookId, page) => {
+  const setReadingPage = async (bookId, page) => {
     setState((prev) => ({
       ...prev,
       readingProgress: { ...prev.readingProgress, [bookId]: page },
     }));
+    try {
+      await apiFetch('/api/learner/reading-progress', {
+        method: 'PUT',
+        body: { userId: 'u1', bookId, page },
+      });
+    } catch {
+      // Non-blocking progress sync
+    }
   };
 
-  const updateProfile = (patch) => {
+  const updateProfile = async (patch) => {
     setState((prev) => ({
       ...prev,
       profile: { ...prev.profile, ...patch },
     }));
+    try {
+      await apiFetch('/api/learner/profile', {
+        method: 'PUT',
+        body: { userId: 'u1', ...patch },
+      });
+    } catch {
+      // Non-blocking profile sync
+    }
   };
 
   const markNotificationsRead = () => {
@@ -142,8 +193,12 @@ export function LearnerProvider({ children }) {
   };
 
   const value = {
-    courses: COURSES,
-    books: BOOKS,
+    courses,
+    books,
+    upcomingClasses,
+    loadingCatalog,
+    catalogError,
+    refreshCatalog: fetchCatalog,
     enrolledCourseIds: state.enrolledCourseIds,
     courseProgress: state.courseProgress,
     purchasedBookIds: state.purchasedBookIds,

@@ -34,10 +34,37 @@ const KPI_ITEMS = [
 /**
  * Responsive summary KPI strip (1-col mobile, 2-col tablet, 3-col desktop).
  */
-export function KpiCards() {
+export function KpiCards({ stats = ADMIN_STATS }) {
+  const items = [
+    {
+      key: 'revenue',
+      label: 'Total Revenue',
+      value: stats.totalRevenue ?? ADMIN_STATS.totalRevenue,
+      growth: stats.revenueGrowth ?? ADMIN_STATS.revenueGrowth,
+      icon: Coins,
+      iconBg: 'bg-amber-500/15 text-amber-600',
+    },
+    {
+      key: 'sales',
+      label: 'Total Sales',
+      value: stats.totalSales ?? ADMIN_STATS.totalSales,
+      growth: stats.salesGrowth ?? ADMIN_STATS.salesGrowth,
+      icon: ShoppingCart,
+      iconBg: 'bg-emerald-500/15 text-[#047857]',
+    },
+    {
+      key: 'users',
+      label: 'Total Users',
+      value: stats.totalUsers ?? ADMIN_STATS.totalUsers,
+      growth: stats.usersGrowth ?? ADMIN_STATS.usersGrowth,
+      icon: Users,
+      iconBg: 'bg-purple-500/15 text-purple-600',
+    },
+  ];
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-      {KPI_ITEMS.map((item, idx) => {
+      {items.map((item, idx) => {
         const Icon = item.icon;
         const spanClass = idx === 2 ? 'sm:col-span-2 lg:col-span-1' : '';
         return (
