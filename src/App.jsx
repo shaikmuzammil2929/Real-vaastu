@@ -1,0 +1,36 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { LearnerProvider } from './context/LearnerContext';
+import { HomePage } from './pages/HomePage';
+import { ExploreClassesPage } from './pages/ExploreClassesPage';
+import { CourseDetailPage } from './pages/CourseDetailPage';
+import { MyClassesPage } from './pages/MyClassesPage';
+import { BookStorePage } from './pages/BookStorePage';
+import { BookDetailPage } from './pages/BookDetailPage';
+import { BookReaderPage } from './pages/BookReaderPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { AdminPortal } from '../admin-ui/AdminPortal';
+
+export function App() {
+  return (
+    <LearnerProvider>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/classes" element={<ExploreClassesPage />} />
+        <Route path="/classes/:courseId" element={<CourseDetailPage />} />
+        <Route path="/my-classes" element={<MyClassesPage />} />
+        <Route path="/books" element={<BookStorePage />} />
+        <Route path="/books/:bookId" element={<BookDetailPage />} />
+        <Route path="/reader/:bookId" element={<BookReaderPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+
+        {/* Preserve existing /user and /admin routes */}
+        <Route path="/user" element={<Navigate to="/" replace />} />
+        <Route path="/admin" element={<AdminPortal />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </LearnerProvider>
+  );
+}
+
+export default App;

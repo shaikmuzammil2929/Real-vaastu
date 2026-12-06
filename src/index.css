@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --rv-green-header: #0E4B28;
+  --rv-green-primary: #0F5A2E;
+  --rv-green-primary-hover: #0B4623;
+  --rv-green-sage: #E8F3EC;
+  --rv-green-mint: #D4E8DA;
+  --rv-bg-cream: #FBF8F1;
+  --rv-bg-parchment: #FAF5E8;
+  --rv-border-warm: #E8E1D3;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Hide scrollbars inside compact mobile viewports while preserving scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* In-app reader styles */
+.serif-heading {
+  font-family: 'Playfair Display', Georgia, serif;
+}
