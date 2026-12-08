@@ -48,7 +48,12 @@ const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http:
 app.use(
   cors({
     origin(origin, cb) {
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+      ) {
         return cb(null, true);
       }
       return cb(new Error('Not allowed by CORS'));
