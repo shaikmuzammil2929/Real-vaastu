@@ -766,7 +766,12 @@ app.put('/api/admin/courses/:id', requireAdmin, async (req, res) => {
     }
 
     const nextImage = b.image !== undefined ? String(b.image) : existing.image;
-    const nextBanner = b.bannerImage !== undefined ? String(b.bannerImage) : existing.banner_image;
+    const nextBanner =
+      b.bannerImage !== undefined
+        ? String(b.bannerImage)
+        : b.image !== undefined && b.image !== existing.image
+          ? nextImage
+          : existing.banner_image;
 
     runSql(
       `UPDATE courses SET

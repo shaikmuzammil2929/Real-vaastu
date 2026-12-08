@@ -98,6 +98,20 @@ export function CourseManagementForm({ initialCourse = null, onSave, onCancel })
           overview: formData.description,
         });
       }
+      if (!isEdit) {
+        setFormData({
+          title: '',
+          category: 'Vasthu',
+          sessions: '10 Sessions',
+          price: '',
+          schedule: '',
+          description: '',
+          meetingLink: '',
+          image: '/assets/generated/course-vasthu-foundation.jpg',
+          published: true,
+        });
+        setZoomInfo(null);
+      }
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 1200);
     } catch (err) {

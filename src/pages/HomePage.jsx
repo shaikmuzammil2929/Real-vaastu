@@ -33,8 +33,7 @@ export function HomePage() {
       ? 'Learner'
       : profile.name.trim().split(/\s+/)[0];
 
-  const liveCardTitle =
-    liveCourse?.id === 'c2' ? 'Vasthu Foundation' : liveCourse?.title;
+  const liveCardTitle = liveCourse?.title;
 
   return (
     <AppShell mobileHeaderVariant="brand">

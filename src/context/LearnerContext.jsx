@@ -100,7 +100,22 @@ export function LearnerProvider({ children }) {
         fetchCatalog();
       }
     });
-    return unsubscribe;
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchCatalog();
+      }
+    };
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+    const pollId = setInterval(fetchCatalog, 15000);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+      clearInterval(pollId);
+    };
   }, [fetchCatalog, fetchLearnerState]);
 
   const openCheckout = (item, onSuccess) => {

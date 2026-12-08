@@ -99,6 +99,21 @@ export function BookManagementForm({ initialBook = null, onSave, onCancel }) {
           pages: Number(formData.pages) || 120,
         });
       }
+      if (!isEdit) {
+        setFormData({
+          title: '',
+          author: '',
+          category: 'Vasthu',
+          price: '',
+          pages: '120',
+          description: '',
+          fileName: 'No PDF uploaded yet',
+          fileUrl: '',
+          fileSize: '',
+          cover: '/assets/generated/book-vasthu-essentials.jpg',
+          published: true,
+        });
+      }
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 1200);
     } catch (err) {

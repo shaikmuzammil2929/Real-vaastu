@@ -1,4 +1,10 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const API_BASE =
+  typeof window !== 'undefined' &&
+  window.location.protocol === 'https:' &&
+  RAW_API_BASE.startsWith('http://')
+    ? ''
+    : RAW_API_BASE;
 const ADMIN_TOKEN_KEY = 'rv_admin_token';
 
 export function getApiBase() {

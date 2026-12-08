@@ -425,17 +425,24 @@ export function AdminPortal() {
                   {filteredCourses.map((c) => (
                     <div key={c.id} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 min-w-0">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#047857]">
-                              {c.category}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.published ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
-                              {c.published ? 'Published' : 'Draft'}
-                            </span>
+                        <div className="flex items-start gap-3 min-w-0">
+                          <img
+                            src={c.image}
+                            alt={c.title}
+                            className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#047857]">
+                                {c.category}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.published ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+                                {c.published ? 'Published' : 'Draft'}
+                              </span>
+                            </div>
+                            <h3 className="text-sm font-bold text-slate-900 mt-1.5 truncate">{c.title}</h3>
+                            <p className="text-xs text-slate-500 mt-0.5">{c.sessions} • {c.type}</p>
                           </div>
-                          <h3 className="text-sm font-bold text-slate-900 mt-2">{c.title}</h3>
-                          <p className="text-xs text-slate-500 mt-0.5">{c.sessions} • {c.type}</p>
                         </div>
                         <span className="text-base font-black text-slate-900 shrink-0">
                           ₹{Number(c.price).toLocaleString('en-IN')}
@@ -516,17 +523,24 @@ export function AdminPortal() {
                   {filteredBooks.map((b) => (
                     <div key={b.id} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4 min-w-0">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">
-                              {b.category}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.published ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
-                              {b.published ? 'Published' : 'Draft'}
-                            </span>
+                        <div className="flex items-start gap-3 min-w-0">
+                          <img
+                            src={b.cover}
+                            alt={b.title}
+                            className="w-11 h-14 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">
+                                {b.category}
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.published ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+                                {b.published ? 'Published' : 'Draft'}
+                              </span>
+                            </div>
+                            <h3 className="text-sm font-bold text-slate-900 mt-1.5 truncate">{b.title}</h3>
+                            <p className="text-xs text-slate-500 mt-0.5">By {b.author}</p>
                           </div>
-                          <h3 className="text-sm font-bold text-slate-900 mt-2">{b.title}</h3>
-                          <p className="text-xs text-slate-500 mt-0.5">By {b.author}</p>
                         </div>
                         <span className="text-base font-black text-slate-900 shrink-0">
                           ₹{Number(b.price).toLocaleString('en-IN')}
