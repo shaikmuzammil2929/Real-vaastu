@@ -459,6 +459,7 @@ export function AppShell({
         onClose={closeCheckout}
         item={checkoutItem}
         onPaymentSuccess={completePurchase}
+        profile={profile}
       />
     </div>
   );

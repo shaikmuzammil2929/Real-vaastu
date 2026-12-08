@@ -1,33 +1,115 @@
 import React, { useState } from 'react';
-import { X, Check, CreditCard, Smartphone, Building, Wallet, ShieldCheck, Lock } from 'lucide-react';
+import { X, Check, ShieldCheck, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import { apiFetch } from '../../src/lib/api';
 
-export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess }) {
-  const [paymentMode, setPaymentMode] = useState('upi');
-  const [upiId, setUpiId] = useState('rajesh@oksbi');
+function loadRazorpayScript() {
+  if (typeof window !== 'undefined' && window.Razorpay) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen || !item) return null;
 
-  const handlePay = () => {
+  const isCourse = Boolean(item.sessions);
+  const itemType = isCourse ? 'course' : 'book';
+
+  const handlePay = async () => {
+    setErrorMsg('');
     setIsProcessing(true);
-    setTimeout(() => {
+
+    try {
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || !window.Razorpay) {
+        throw new Error('Unable to load Razorpay Checkout SDK. Check your internet connection.');
+      }
+
+      const order = await apiFetch('/api/payments/create-order', {
+        method: 'POST',
+        body: {
+          userId: 'u1',
+          itemType,
+          itemId: item.id,
+        },
+      });
+
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency || 'INR',
+        name: 'RealVaastu',
+        description: item.title,
+        order_id: order.orderId,
+        prefill: {
+          name: profile?.name || 'Rajesh Kumar',
+          email: profile?.email || 'rajesh.learner@realvaastu.in',
+          contact: profile?.phone || '+919845012345',
+        },
+        theme: { color: '#047857' },
+        modal: {
+          ondismiss: () => {
+            setIsProcessing(false);
+          },
+        },
+        handler: async (response) => {
+          try {
+            await apiFetch('/api/payments/verify', {
+              method: 'POST',
+              body: {
+                userId: 'u1',
+                itemType,
+                itemId: item.id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+            });
+            setIsProcessing(false);
+            setIsComplete(true);
+            setTimeout(() => {
+              setIsComplete(false);
+              if (onPaymentSuccess) {
+                onPaymentSuccess(item, { verified: true });
+              }
+              onClose();
+            }, 1400);
+          } catch (err) {
+            setIsProcessing(false);
+            setErrorMsg(err.message || 'Payment verification failed.');
+          }
+        },
+      });
+
+      rzp.on('payment.failed', (resp) => {
+        setIsProcessing(false);
+        setErrorMsg(resp?.error?.description || 'Payment failed. Please try again.');
+      });
+
+      rzp.open();
+    } catch (err) {
       setIsProcessing(false);
-      setIsComplete(true);
-      setTimeout(() => {
-        setIsComplete(false);
-        onPaymentSuccess && onPaymentSuccess(item);
-        onClose();
-      }, 1400);
-    }, 1200);
+      setErrorMsg(err.message || 'Unable to initiate Razorpay payment.');
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative animate-in fade-in zoom-in-95 duration-200">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors"
+          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -44,17 +126,22 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess }) {
           </div>
         ) : (
           <div className="space-y-5">
-            {/* Modal Header */}
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-[#047857]">
-                Secure Checkout
+                Razorpay Secure Checkout
               </span>
               <h3 className="text-lg font-extrabold text-slate-900 mt-0.5">
                 Complete Your Order
               </h3>
             </div>
 
-            {/* Order Summary Item */}
+            {errorMsg && (
+              <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h4 className="text-xs font-bold text-slate-900 truncate">{item.title}</h4>
@@ -64,78 +151,42 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess }) {
               </div>
               <div className="text-right shrink-0">
                 <span className="text-xs font-bold text-slate-400 line-through mr-1.5">
-                  ₹{(item.price * 1.3).toFixed(0)}
+                  ₹{Math.round(Number(item.price) * 1.3).toLocaleString('en-IN')}
                 </span>
                 <span className="text-base font-black text-[#047857]">
-                  ₹{item.price.toLocaleString('en-IN')}
+                  ₹{Number(item.price).toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
 
-            {/* Payment Mode Selector */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700">Select Payment Method</label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: 'upi', label: 'UPI / QR', icon: Smartphone },
-                  { id: 'card', label: 'Credit / Debit Card', icon: CreditCard },
-                  { id: 'netbanking', label: 'Net Banking', icon: Building },
-                  { id: 'wallet', label: 'Wallets', icon: Wallet },
-                ].map((mode) => {
-                  const Icon = mode.icon;
-                  const isSelected = paymentMode === mode.id;
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => setPaymentMode(mode.id)}
-                      className={`p-3 rounded-xl border text-left flex items-center gap-2.5 transition-all text-xs font-semibold ${
-                        isSelected
-                          ? 'border-[#047857] bg-emerald-50/70 text-[#065F46] ring-1 ring-[#047857]'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0 text-[#047857]" />
-                      <span className="truncate">{mode.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-900 space-y-1">
+              <div className="font-bold">Supported via Razorpay:</div>
+              <p className="text-[11px] text-emerald-800">
+                UPI / QR, Credit &amp; Debit Cards, Net Banking, and Wallets.
+              </p>
             </div>
 
-            {/* Payment Input based on mode */}
-            {paymentMode === 'upi' && (
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-700">Enter UPI ID</label>
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="username@upi"
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#047857]"
-                />
-              </div>
-            )}
-
-            {/* Security Guarantee Note */}
-            <div className="flex items-center gap-2 text-[11px] text-slate-500">
-              <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>256-Bit Encrypted Payment • Instant Automatic Access Unlock</span>
+            <div className="flex items-center gap-2 text-[11px] text-slate-500 justify-center">
+              <ShieldCheck className="w-4 h-4 text-[#047857]" />
+              <span>256-bit SSL Encrypted • Powered by Razorpay</span>
             </div>
 
-            {/* Pay Button */}
             <button
+              type="button"
               onClick={handlePay}
               disabled={isProcessing}
-              className="w-full py-3 bg-[#047857] hover:bg-[#065F46] text-white rounded-xl text-xs font-bold tracking-tight shadow-md shadow-emerald-950/10 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              className="w-full py-3.5 bg-[#047857] hover:bg-[#065F46] text-white rounded-xl font-bold text-sm shadow-lg shadow-emerald-700/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
             >
               {isProcessing ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Processing Payment...</span>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Opening Razorpay...</span>
                 </>
               ) : (
-                <span>Pay ₹{item.price.toLocaleString('en-IN')} & Unlock Access</span>
+                <>
+                  <Lock className="w-4 h-4" />
+                  <span>Pay ₹{Number(item.price).toLocaleString('en-IN')}</span>
+                </>
               )}
             </button>
           </div>

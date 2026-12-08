@@ -21,6 +21,12 @@ import {
   extractS3KeyFromUrl,
   checkS3Health,
 } from './services/s3.js';
+import { createZoomMeeting, checkZoomHealth } from './services/zoom.js';
+import {
+  isRazorpayConfigured,
+  createRazorpayOrder,
+  verifyRazorpaySignature,
+} from './services/razorpay.js';
 import { signToken, requireAdmin } from './middleware/auth.js';
 
 const PORT = Number(process.env.PORT) || 5000;
@@ -160,13 +166,15 @@ async function safeDeleteS3UrlIfUnused(url) {
 app.get('/api/health', async (_req, res) => {
   try {
     const dbCheck = queryOne('SELECT COUNT(*) as courses FROM courses');
-    const s3 = await checkS3Health();
+    const [s3, zoom] = await Promise.all([checkS3Health(), checkZoomHealth()]);
     res.json({
       status: 'ok',
       timestamp: new Date().toISOString(),
       database: 'connected',
       coursesCount: dbCheck?.courses ?? 0,
       s3,
+      zoom,
+      razorpay: { configured: isRazorpayConfigured() },
     });
   } catch (err) {
     res.status(500).json({ status: 'error', error: err.message });
@@ -455,6 +463,152 @@ app.put('/api/learner/reading-progress', (req, res) => {
     return res.json({ success: true });
   } catch {
     return res.status(500).json({ error: 'Failed to save reading progress' });
+  }
+});
+
+// ================= RAZORPAY PAYMENTS =================
+
+function recordPurchaseInDb({ userId, itemType, itemId, mode = 'Razorpay', paymentRef = '' }) {
+  const user = queryOne('SELECT * FROM users WHERE id = ?', [userId]);
+  const userName = user ? user.name : 'Learner';
+  const txId = paymentRef || `RV-${Math.floor(10000 + Math.random() * 89999)}`;
+  const dateLabel = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  if (itemType === 'course') {
+    const course = queryOne('SELECT * FROM courses WHERE id = ? AND published = 1', [itemId]);
+    if (!course) return { error: 'Course not found', status: 404 };
+    const existing = queryOne('SELECT id FROM enrollments WHERE user_id = ? AND course_id = ?', [userId, itemId]);
+    if (!existing) {
+      runSql(
+        'INSERT INTO enrollments (id, user_id, course_id, progress) VALUES (?, ?, ?, 10)',
+        [crypto.randomUUID(), userId, itemId],
+        false
+      );
+      runSql('UPDATE courses SET enrolled_count = enrolled_count + 1 WHERE id = ?', [itemId], false);
+      runSql(
+        `INSERT OR IGNORE INTO transactions (id, user_id, user_name, item, item_type, item_id, amount, mode, status, date_label)
+         VALUES (?, ?, ?, ?, 'course', ?, ?, ?, 'Success', ?)`,
+        [txId, userId, userName, `${course.title} (Class)`, itemId, course.price, mode, dateLabel],
+        false
+      );
+      persistDb();
+      broadcastEvent('dashboard_updated', { reason: 'enrollment' });
+    }
+    return { success: true };
+  }
+
+  if (itemType === 'book') {
+    const book = queryOne('SELECT * FROM books WHERE id = ? AND published = 1', [itemId]);
+    if (!book) return { error: 'Book not found', status: 404 };
+    const existing = queryOne('SELECT id FROM book_purchases WHERE user_id = ? AND book_id = ?', [userId, itemId]);
+    if (!existing) {
+      runSql(
+        'INSERT INTO book_purchases (id, user_id, book_id, reading_page, bookmarks_json) VALUES (?, ?, ?, 1, ?)',
+        [crypto.randomUUID(), userId, itemId, '[]'],
+        false
+      );
+      runSql(
+        `INSERT OR IGNORE INTO transactions (id, user_id, user_name, item, item_type, item_id, amount, mode, status, date_label)
+         VALUES (?, ?, ?, ?, 'book', ?, ?, ?, 'Success', ?)`,
+        [txId, userId, userName, `${book.title} (Book)`, itemId, book.price, mode, dateLabel],
+        false
+      );
+      persistDb();
+      broadcastEvent('dashboard_updated', { reason: 'book_purchase' });
+    }
+    return { success: true };
+  }
+
+  return { error: 'Invalid itemType', status: 400 };
+}
+
+app.post('/api/payments/create-order', async (req, res) => {
+  try {
+    const { userId = DEFAULT_LEARNER_ID, itemType, itemId } = req.body || {};
+    if (!itemType || !itemId) {
+      return res.status(400).json({ error: 'itemType and itemId are required.' });
+    }
+
+    const record =
+      itemType === 'course'
+        ? queryOne('SELECT id, title, price FROM courses WHERE id = ? AND published = 1', [itemId])
+        : queryOne('SELECT id, title, price FROM books WHERE id = ? AND published = 1', [itemId]);
+
+    if (!record) {
+      return res.status(404).json({ error: `${itemType} not found.` });
+    }
+
+    const order = await createRazorpayOrder({
+      amountInr: record.price,
+      receipt: `rv_${itemType}_${record.id}_${Date.now()}`,
+      notes: { userId, itemType, itemId, title: record.title },
+    });
+
+    return res.json({
+      ...order,
+      item: { id: record.id, title: record.title, price: Number(record.price), itemType },
+    });
+  } catch (err) {
+    console.error('Razorpay create-order error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to create Razorpay order.' });
+  }
+});
+
+app.post('/api/payments/verify', (req, res) => {
+  try {
+    const {
+      userId = DEFAULT_LEARNER_ID,
+      itemType,
+      itemId,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    } = req.body || {};
+
+    const isValid = verifyRazorpaySignature({
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      signature: razorpay_signature,
+    });
+
+    if (!isValid) {
+      return res.status(400).json({ error: 'Payment signature verification failed.' });
+    }
+
+    const result = recordPurchaseInDb({
+      userId,
+      itemType,
+      itemId,
+      mode: 'Razorpay',
+      paymentRef: razorpay_payment_id,
+    });
+
+    if (result.error) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+
+    return res.json({ success: true, paymentId: razorpay_payment_id, itemType, itemId });
+  } catch (err) {
+    console.error('Razorpay verify error:', err);
+    return res.status(500).json({ error: 'Failed to verify payment.' });
+  }
+});
+
+// ================= ADMIN ZOOM MEETING GENERATION =================
+
+app.post('/api/admin/zoom/create-meeting', requireAdmin, async (req, res) => {
+  try {
+    const { topic, startTime, durationMinutes, agenda } = req.body || {};
+    const meeting = await createZoomMeeting({
+      topic: topic || 'RealVaastu Live Class',
+      startTime,
+      durationMinutes,
+      agenda,
+    });
+    return res.status(201).json({ meeting });
+  } catch (err) {
+    console.error('Zoom create-meeting error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to create Zoom meeting.' });
   }
 });
 

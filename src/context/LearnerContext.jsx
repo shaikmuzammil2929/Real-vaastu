@@ -113,19 +113,21 @@ export function LearnerProvider({ children }) {
     setCheckoutCallback(null);
   };
 
-  const completePurchase = async (item) => {
+  const completePurchase = async (item, meta = {}) => {
     if (!item) return;
     const isCourse = Boolean(item.sessions);
     try {
-      await apiFetch('/api/learner/purchase', {
-        method: 'POST',
-        body: {
-          userId: 'u1',
-          itemType: isCourse ? 'course' : 'book',
-          itemId: item.id,
-          mode: 'UPI',
-        },
-      });
+      if (!meta.verified) {
+        await apiFetch('/api/learner/purchase', {
+          method: 'POST',
+          body: {
+            userId: 'u1',
+            itemType: isCourse ? 'course' : 'book',
+            itemId: item.id,
+            mode: 'Razorpay',
+          },
+        });
+      }
       await fetchLearnerState();
       await fetchCatalog();
       if (checkoutCallback) {
