@@ -184,6 +184,11 @@ function createSchema() {
       folder TEXT DEFAULT 'media',
       created_at TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT DEFAULT ''
+    );
   `);
 }
 
@@ -456,9 +461,9 @@ async function seedIfEmpty() {
   const upCount = queryOne('SELECT COUNT(*) as cnt FROM upcoming_classes');
   if (!upCount || upCount.cnt === 0) {
     const seedUpcoming = [
-      ['up-1', '26 Nov', '7:00 PM', 'Vasthu Shastra Foundation', 'S4: Directions & Energy Flow', 'https://meet.realvaastu.in/vsf-batch1', 'Active Today'],
-      ['up-2', '28 Nov', '7:00 PM', 'Fundamentals of Astrology', 'S3: Houses & Chart', 'https://meet.realvaastu.in/foa-batch3', 'Upcoming'],
-      ['up-3', '30 Nov', '7:00 PM', 'Advanced Astrology', 'S1: Predictive Techniques', 'https://meet.realvaastu.in/adv-astro-batch2', 'Upcoming'],
+      ['up-1', '10 Dec 2026', '11:00 AM - 12:00 PM', 'Vastuu Basics - Live Class', 'S4: Directions & Energy Flow', 'https://meet.realvaastu.in/vsf-batch1', 'Scheduled'],
+      ['up-2', '14 Dec 2026', '04:00 PM - 05:30 PM', 'Space Energy & Balance', 'S3: Houses & Chart', 'https://meet.realvaastu.in/foa-batch3', 'Scheduled'],
+      ['up-3', '17 Dec 2026', '06:00 PM - 07:00 PM', 'Home Vastu - Practical Session', 'S1: Predictive Techniques', 'https://meet.realvaastu.in/adv-astro-batch2', 'Scheduled'],
     ];
     for (const row of seedUpcoming) {
       runSql(
@@ -467,6 +472,27 @@ async function seedIfEmpty() {
         row,
         false
       );
+    }
+  }
+
+  const settingsCount = queryOne('SELECT COUNT(*) as cnt FROM site_settings');
+  if (!settingsCount || settingsCount.cnt === 0) {
+    const defaults = {
+      platformName: 'RealVaastu',
+      siteUrl: 'https://realvaastu.com',
+      platformLogo: '/logo.png',
+      favicon: '/assets/clean/logo_emblem.png',
+      tagline: 'Balance Your Space • Enhance Your Life',
+      adminEmail: 'admin@realvaastu.in',
+      supportEmail: 'support@realvaastu.in',
+      contactNumber: '+91 98765 43210',
+      timeZone: '(GMT +05:30) India Standard Time',
+      defaultCurrency: 'INR (₹)',
+      dateFormat: 'DD MMM, YYYY',
+      platformLive: 'true',
+    };
+    for (const [k, v] of Object.entries(defaults)) {
+      runSql('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)', [k, String(v)], false);
     }
   }
 }

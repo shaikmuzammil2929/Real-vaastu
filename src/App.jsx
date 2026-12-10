@@ -27,6 +27,7 @@ export function App() {
         {/* Preserve existing /user and /admin routes */}
         <Route path="/user" element={<Navigate to="/" replace />} />
         <Route path="/admin" element={<AdminPortal />} />
+        <Route path="/admin/*" element={<AdminPortal />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </LearnerProvider>

@@ -976,10 +976,204 @@ app.get('/api/admin/users', requireAdmin, (_req, res) => {
       city: u.city,
       course: courses.length ? courses.join(', ') : 'None',
       books: books.length ? books.join(', ') : 'None',
+      enrolledCoursesCount: courses.length,
+      purchasedBooksCount: books.length,
+      createdAt: u.created_at,
       status: u.status,
     };
   });
   res.json({ users: result });
+});
+
+app.post('/api/admin/users', requireAdmin, async (req, res) => {
+  try {
+    const { name, email, phone = '', city = '', status = 'Active', password = 'Learner@2026' } = req.body || {};
+    if (!name || !email) {
+      return res.status(400).json({ error: 'Name and email are required.' });
+    }
+    const existing = queryOne('SELECT id FROM users WHERE LOWER(email) = LOWER(?)', [email.trim()]);
+    if (existing) {
+      return res.status(409).json({ error: 'A user with this email already exists.' });
+    }
+    const id = `u-${crypto.randomUUID().slice(0, 8)}`;
+    const initials = name
+      .trim()
+      .split(/\s+/)
+      .map((s) => s[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+    const hash = await bcrypt.hash(password, 10);
+    runSql(
+      `INSERT INTO users (id, name, initials, email, password_hash, role, phone, city, status)
+       VALUES (?, ?, ?, ?, ?, 'learner', ?, ?, ?)`,
+      [id, name.trim(), initials || 'LR', email.trim(), hash, phone, city, status]
+    );
+    return res.status(201).json({ id, name: name.trim(), email: email.trim(), phone, city, status });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to create user.' });
+  }
+});
+
+app.put('/api/admin/users/:id', requireAdmin, (req, res) => {
+  const existing = queryOne('SELECT * FROM users WHERE id = ?', [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'User not found.' });
+  const { name, email, phone, city, status } = req.body || {};
+  runSql(
+    `UPDATE users SET name = ?, email = ?, phone = ?, city = ?, status = ? WHERE id = ?`,
+    [
+      name !== undefined ? String(name).trim() : existing.name,
+      email !== undefined ? String(email).trim() : existing.email,
+      phone !== undefined ? String(phone) : existing.phone,
+      city !== undefined ? String(city) : existing.city,
+      status !== undefined ? String(status) : existing.status,
+      req.params.id,
+    ]
+  );
+  return res.json({ success: true });
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
+  const existing = queryOne("SELECT id FROM users WHERE id = ? AND role = 'learner'", [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'User not found.' });
+  runSql('DELETE FROM enrollments WHERE user_id = ?', [req.params.id], false);
+  runSql('DELETE FROM book_purchases WHERE user_id = ?', [req.params.id], false);
+  runSql('DELETE FROM users WHERE id = ?', [req.params.id]);
+  return res.json({ success: true });
+});
+
+// ================= ADMIN CATEGORIES =================
+
+app.get('/api/admin/categories', requireAdmin, (_req, res) => {
+  const cats = queryAll('SELECT * FROM categories ORDER BY name ASC');
+  const courses = queryAll('SELECT category FROM courses');
+  const counts = {};
+  for (const c of courses) {
+    const k = (c.category || '').toLowerCase();
+    counts[k] = (counts[k] || 0) + 1;
+  }
+  res.json({
+    categories: cats.map((cat) => ({
+      ...cat,
+      published: Boolean(cat.published),
+      coursesCount: counts[(cat.name || '').toLowerCase()] || 0,
+    })),
+  });
+});
+
+app.post('/api/admin/categories', requireAdmin, (req, res) => {
+  const { name, published = true } = req.body || {};
+  if (!name || !String(name).trim()) {
+    return res.status(400).json({ error: 'Category name is required.' });
+  }
+  const cleanName = String(name).trim();
+  const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const id = `cat-${crypto.randomUUID().slice(0, 8)}`;
+  try {
+    runSql(
+      'INSERT INTO categories (id, name, slug, published) VALUES (?, ?, ?, ?)',
+      [id, cleanName, slug || id, published ? 1 : 0]
+    );
+    broadcastEvent('catalog_updated', { entity: 'category', action: 'create', id });
+    return res.status(201).json({ category: { id, name: cleanName, slug, published: Boolean(published), coursesCount: 0 } });
+  } catch {
+    return res.status(409).json({ error: 'Category already exists.' });
+  }
+});
+
+app.put('/api/admin/categories/:id', requireAdmin, (req, res) => {
+  const existing = queryOne('SELECT * FROM categories WHERE id = ?', [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'Category not found.' });
+  const { name, published } = req.body || {};
+  const nextName = name !== undefined ? String(name).trim() : existing.name;
+  const nextSlug = nextName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  runSql(
+    'UPDATE categories SET name = ?, slug = ?, published = ? WHERE id = ?',
+    [nextName, nextSlug || existing.slug, published !== undefined ? (published ? 1 : 0) : existing.published, req.params.id]
+  );
+  broadcastEvent('catalog_updated', { entity: 'category', action: 'update', id: req.params.id });
+  return res.json({ success: true });
+});
+
+app.delete('/api/admin/categories/:id', requireAdmin, (req, res) => {
+  const existing = queryOne('SELECT id FROM categories WHERE id = ?', [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'Category not found.' });
+  runSql('DELETE FROM categories WHERE id = ?', [req.params.id]);
+  broadcastEvent('catalog_updated', { entity: 'category', action: 'delete', id: req.params.id });
+  return res.json({ success: true });
+});
+
+// ================= ADMIN UPCOMING / SCHEDULED CLASSES =================
+
+app.post('/api/admin/upcoming-classes', requireAdmin, (req, res) => {
+  const { date, time, course, session = 'Live Session', meetingLink = '', status = 'Scheduled' } = req.body || {};
+  if (!course || !date || !time) {
+    return res.status(400).json({ error: 'Class title, date, and time are required.' });
+  }
+  const id = `up-${crypto.randomUUID().slice(0, 8)}`;
+  runSql(
+    `INSERT INTO upcoming_classes (id, date_label, time_label, course, session, meeting_link, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [id, String(date), String(time), String(course), String(session), String(meetingLink), String(status)]
+  );
+  broadcastEvent('catalog_updated', { entity: 'upcoming_class', action: 'create', id });
+  return res.status(201).json({
+    upcomingClass: { id, date, time, course, session, meetingLink, status },
+  });
+});
+
+app.put('/api/admin/upcoming-classes/:id', requireAdmin, (req, res) => {
+  const existing = queryOne('SELECT * FROM upcoming_classes WHERE id = ?', [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'Scheduled class not found.' });
+  const { date, time, course, session, meetingLink, status } = req.body || {};
+  runSql(
+    `UPDATE upcoming_classes SET date_label = ?, time_label = ?, course = ?, session = ?, meeting_link = ?, status = ? WHERE id = ?`,
+    [
+      date ?? existing.date_label,
+      time ?? existing.time_label,
+      course ?? existing.course,
+      session ?? existing.session,
+      meetingLink ?? existing.meeting_link,
+      status ?? existing.status,
+      req.params.id,
+    ]
+  );
+  broadcastEvent('catalog_updated', { entity: 'upcoming_class', action: 'update', id: req.params.id });
+  return res.json({ success: true });
+});
+
+app.delete('/api/admin/upcoming-classes/:id', requireAdmin, (req, res) => {
+  const existing = queryOne('SELECT id FROM upcoming_classes WHERE id = ?', [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'Scheduled class not found.' });
+  runSql('DELETE FROM upcoming_classes WHERE id = ?', [req.params.id]);
+  broadcastEvent('catalog_updated', { entity: 'upcoming_class', action: 'delete', id: req.params.id });
+  return res.json({ success: true });
+});
+
+// ================= SITE SETTINGS =================
+
+app.get('/api/settings', (_req, res) => {
+  const rows = queryAll('SELECT key, value FROM site_settings');
+  const settings = {};
+  for (const r of rows) settings[r.key] = r.value;
+  res.json({ settings });
+});
+
+app.get('/api/admin/settings', requireAdmin, (_req, res) => {
+  const rows = queryAll('SELECT key, value FROM site_settings');
+  const settings = {};
+  for (const r of rows) settings[r.key] = r.value;
+  res.json({ settings });
+});
+
+app.put('/api/admin/settings', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  for (const [key, val] of Object.entries(body)) {
+    runSql('INSERT OR REPLACE INTO site_settings (key, value) VALUES (?, ?)', [key, String(val ?? '')], false);
+  }
+  persistDb();
+  broadcastEvent('catalog_updated', { entity: 'settings', action: 'update' });
+  return res.json({ success: true });
 });
 
 app.get('/api/admin/transactions', requireAdmin, (_req, res) => {
