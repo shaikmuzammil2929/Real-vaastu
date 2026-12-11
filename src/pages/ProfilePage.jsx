@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   User,
   Mail,
@@ -90,7 +91,8 @@ function StatBadge({ value, label }) {
 
 /* ── Page ── */
 export function ProfilePage() {
-  const { profile, updateProfile, enrolledCourseIds, purchasedBookIds } = useLearner();
+  const navigate = useNavigate();
+  const { profile, updateProfile, enrolledCourseIds, purchasedBookIds, logoutLearner } = useLearner();
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState(profile.name);
   const [cityInput, setCityInput] = useState(profile.city);
@@ -259,7 +261,10 @@ export function ProfilePage() {
             icon={LogOut}
             label="Sign Out"
             danger
-            onAction={() => alert('Sign out — integrate with your auth system.')}
+            onAction={() => {
+              logoutLearner();
+              navigate('/login');
+            }}
           />
         </div>
 
