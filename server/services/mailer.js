@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 
 let transporter = null;
@@ -27,6 +28,8 @@ function getTransporter() {
     port,
     secure: port === 465,
     auth: { user, pass },
+    pool: true,
+    maxConnections: 3,
   });
   return transporter;
 }
@@ -34,19 +37,26 @@ function getTransporter() {
 export async function sendOtpEmail({ to, name = 'Learner', otp }) {
   const { user } = getSmtpConfig();
   const tx = getTransporter();
+  const safeName = String(name || 'Learner').trim();
+
   await tx.sendMail({
     from: `"RealVaastu" <${user}>`,
+    replyTo: user,
     to,
-    subject: `${otp} is your RealVaastu verification OTP`,
-    text: `Hello ${name},\n\nYour RealVaastu verification OTP is: ${otp}\n\nThis code is valid for 10 minutes.\n\nBalance Your Space • Enhance Your Life\nRealVaastu`,
+    messageId: `<${crypto.randomUUID()}@gmail.com>`,
+    subject: 'RealVaastu – Your Email Verification Code',
+    text: `Hi ${safeName},\n\nYour RealVaastu verification code is: ${otp}\n\nPlease enter this 6-digit code to verify your email address. It will expire in 10 minutes.\n\nIf you did not request this, you can ignore this message.\n\nThanks,\nRealVaastu Team`,
     html: `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #FDF9EC; border: 1px solid #EAE2D3; border-radius: 16px; padding: 28px; color: #141916;">
-        <h2 style="margin: 0 0 8px; color: #0F5D2E;">RealVaastu Verification Code</h2>
-        <p style="margin: 0 0 18px; font-size: 14px; color: #4B5563;">Hello ${name}, use the OTP below to verify your email address:</p>
-        <div style="background: #FFFFFF; border: 2px dashed #0F5D2E; border-radius: 12px; padding: 16px; text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 8px; color: #0F5D2E;">
+      <div style="font-family: Arial, Helvetica, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2937; line-height: 1.6;">
+        <p style="margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #0f5d2e;">RealVaastu</p>
+        <p style="margin: 0 0 14px; font-size: 14px;">Hi ${safeName},</p>
+        <p style="margin: 0 0 16px; font-size: 14px;">Use the verification code below to confirm your email address:</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; text-align: center; font-size: 26px; font-weight: 700; letter-spacing: 6px; color: #0f5d2e;">
           ${otp}
         </div>
-        <p style="margin: 18px 0 0; font-size: 12px; color: #6B7280;">This OTP expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
+        <p style="margin: 16px 0 0; font-size: 13px; color: #4b5563;">This code is valid for 10 minutes.</p>
+        <p style="margin: 14px 0 0; font-size: 12px; color: #6b7280;">If you did not request this code, please ignore this email.</p>
+        <p style="margin: 16px 0 0; font-size: 13px; color: #374151;">Best regards,<br/>RealVaastu Support</p>
       </div>
     `,
   });
@@ -55,23 +65,29 @@ export async function sendOtpEmail({ to, name = 'Learner', otp }) {
 export async function sendPasswordResetEmail({ to, name = 'Learner', resetUrl, otp }) {
   const { user } = getSmtpConfig();
   const tx = getTransporter();
+  const safeName = String(name || 'Learner').trim();
+
   await tx.sendMail({
     from: `"RealVaastu" <${user}>`,
+    replyTo: user,
     to,
-    subject: 'Reset your RealVaastu password',
-    text: `Hello ${name},\n\nClick the link below to set a new password for your RealVaastu account:\n${resetUrl}\n\nAlternatively, your reset OTP is: ${otp}\n\nThis link expires in 30 minutes.\n\nRealVaastu`,
+    messageId: `<${crypto.randomUUID()}@gmail.com>`,
+    subject: 'RealVaastu – Reset Your Password',
+    text: `Hi ${safeName},\n\nWe received a request to reset the password for your RealVaastu account.\n\nOpen this link to set a new password:\n${resetUrl}\n\nReset code (if needed): ${otp}\n\nThis link expires in 30 minutes. If you didn't request a password reset, you can ignore this email.\n\nBest regards,\nRealVaastu Support`,
     html: `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #FDF9EC; border: 1px solid #EAE2D3; border-radius: 16px; padding: 28px; color: #141916;">
-        <h2 style="margin: 0 0 8px; color: #0F5D2E;">Reset Your Password</h2>
-        <p style="margin: 0 0 18px; font-size: 14px; color: #4B5563;">Hello ${name}, click the button below to create a new password for your RealVaastu account:</p>
-        <div style="text-align: center; margin: 22px 0;">
-          <a href="${resetUrl}" style="display: inline-block; background: #0A5828; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 26px; border-radius: 999px;">
-            Set New Password
+      <div style="font-family: Arial, Helvetica, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2937; line-height: 1.6;">
+        <p style="margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #0f5d2e;">RealVaastu</p>
+        <p style="margin: 0 0 14px; font-size: 14px;">Hi ${safeName},</p>
+        <p style="margin: 0 0 16px; font-size: 14px;">We received a request to reset the password for your RealVaastu account. Click the link below to set a new password:</p>
+        <p style="margin: 18px 0;">
+          <a href="${resetUrl}" style="display: inline-block; background: #0a5828; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 11px 22px; border-radius: 6px;">
+            Reset Password
           </a>
-        </div>
-        <p style="margin: 0 0 8px; font-size: 12px; color: #6B7280;">Or copy this link into your browser:</p>
-        <p style="margin: 0 0 16px; font-size: 11px; color: #0F5D2E; word-break: break-all;">${resetUrl}</p>
-        <p style="margin: 0; font-size: 12px; color: #6B7280;">This link is valid for 30 minutes.</p>
+        </p>
+        <p style="margin: 0 0 8px; font-size: 12px; color: #4b5563;">Or paste this URL into your browser:</p>
+        <p style="margin: 0 0 16px; font-size: 12px; color: #0f5d2e; word-break: break-all;">${resetUrl}</p>
+        <p style="margin: 0; font-size: 12px; color: #6b7280;">This link is valid for 30 minutes. If you did not request this, you can safely ignore this email.</p>
+        <p style="margin: 16px 0 0; font-size: 13px; color: #374151;">Best regards,<br/>RealVaastu Support</p>
       </div>
     `,
   });
