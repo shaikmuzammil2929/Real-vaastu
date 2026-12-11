@@ -189,7 +189,26 @@ function createSchema() {
       key TEXT PRIMARY KEY,
       value TEXT DEFAULT ''
     );
+
+    CREATE TABLE IF NOT EXISTS otp_codes (
+      email TEXT PRIMARY KEY,
+      otp TEXT NOT NULL,
+      purpose TEXT NOT NULL DEFAULT 'verify',
+      expires_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    );
   `);
+
+  try {
+    db.run('ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 1');
+  } catch {
+    // Column already exists
+  }
 }
 
 async function seedIfEmpty() {

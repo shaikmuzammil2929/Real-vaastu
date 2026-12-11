@@ -9,6 +9,7 @@ import { BookStorePage } from './pages/BookStorePage';
 import { BookDetailPage } from './pages/BookDetailPage';
 import { BookReaderPage } from './pages/BookReaderPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPages';
 import { AdminPortal } from '../admin-ui/AdminPortal';
 
 export function App() {
@@ -23,6 +24,10 @@ export function App() {
         <Route path="/books/:bookId" element={<BookDetailPage />} />
         <Route path="/reader/:bookId" element={<BookReaderPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Preserve existing /user and /admin routes */}
         <Route path="/user" element={<Navigate to="/" replace />} />

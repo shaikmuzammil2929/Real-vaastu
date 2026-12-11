@@ -27,7 +27,12 @@ import {
   createRazorpayOrder,
   verifyRazorpaySignature,
 } from './services/razorpay.js';
-import { signToken, requireAdmin } from './middleware/auth.js';
+import {
+  sendOtpEmail,
+  sendPasswordResetEmail,
+  checkMailerHealth,
+} from './services/mailer.js';
+import { signToken, requireAuth, requireAdmin } from './middleware/auth.js';
 
 const PORT = Number(process.env.PORT) || 5000;
 const app = express();
@@ -171,7 +176,11 @@ async function safeDeleteS3UrlIfUnused(url) {
 app.get('/api/health', async (_req, res) => {
   try {
     const dbCheck = queryOne('SELECT COUNT(*) as courses FROM courses');
-    const [s3, zoom] = await Promise.all([checkS3Health(), checkZoomHealth()]);
+    const [s3, zoom, smtp] = await Promise.all([
+      checkS3Health(),
+      checkZoomHealth(),
+      checkMailerHealth(),
+    ]);
     res.json({
       status: 'ok',
       timestamp: new Date().toISOString(),
@@ -179,6 +188,7 @@ app.get('/api/health', async (_req, res) => {
       coursesCount: dbCheck?.courses ?? 0,
       s3,
       zoom,
+      smtp,
       razorpay: { configured: isRazorpayConfigured() },
     });
   } catch (err) {
@@ -219,6 +229,297 @@ app.post('/api/auth/admin/login', authLimiter, async (req, res) => {
 
 app.get('/api/auth/admin/me', requireAdmin, (req, res) => {
   res.json({ user: req.user });
+});
+
+// ================= LEARNER AUTHENTICATION (EMAIL, OTP, GOOGLE, RESET) =================
+
+function buildLearnerPayload(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    initials: user.initials || 'RV',
+    email: user.email,
+    phone: user.phone || '',
+    city: user.city || '',
+    preferredLanguage: user.preferred_language || 'English',
+    liveReminders: Boolean(user.live_reminders),
+    emailUpdates: Boolean(user.email_updates),
+    role: user.role || 'learner',
+  };
+}
+
+function generateSixDigitOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+app.post('/api/auth/learner/register', authLimiter, async (req, res) => {
+  try {
+    const { name, email, password } = req.body || {};
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Full name, email, and password are required.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanName = String(name).trim();
+    const existing = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+
+    if (existing && existing.email_verified) {
+      return res.status(409).json({ error: 'An account with this email already exists. Please login.' });
+    }
+
+    const hash = await bcrypt.hash(String(password), 10);
+    const initials = cleanName
+      .split(/\s+/)
+      .map((s) => s[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'RV';
+
+    if (existing) {
+      runSql(
+        'UPDATE users SET name = ?, initials = ?, password_hash = ?, email_verified = 0 WHERE id = ?',
+        [cleanName, initials, hash, existing.id],
+        false
+      );
+    } else {
+      const id = `u-${crypto.randomUUID().slice(0, 8)}`;
+      runSql(
+        `INSERT INTO users (id, name, initials, email, password_hash, role, status, email_verified)
+         VALUES (?, ?, ?, ?, ?, 'learner', 'Active', 0)`,
+        [id, cleanName, initials, cleanEmail, hash],
+        false
+      );
+    }
+
+    const otp = generateSixDigitOtp();
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+    runSql(
+      'INSERT OR REPLACE INTO otp_codes (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [cleanEmail, otp, 'verify', expiresAt]
+    );
+
+    await sendOtpEmail({ to: cleanEmail, name: cleanName, otp });
+
+    return res.status(201).json({
+      requiresOtp: true,
+      email: cleanEmail,
+      message: `OTP sent to ${cleanEmail}. Please check your inbox.`,
+    });
+  } catch (err) {
+    console.error('Learner register error:', err);
+    return res.status(500).json({ error: err.message || 'Registration failed.' });
+  }
+});
+
+app.post('/api/auth/learner/verify-otp', authLimiter, (req, res) => {
+  try {
+    const { email, otp } = req.body || {};
+    if (!email || !otp) {
+      return res.status(400).json({ error: 'Email and OTP are required.' });
+    }
+    const cleanEmail = String(email).trim().toLowerCase();
+    const record = queryOne('SELECT * FROM otp_codes WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+    if (!record || record.otp !== String(otp).trim()) {
+      return res.status(400).json({ error: 'Invalid OTP code.' });
+    }
+    if (Date.now() > Number(record.expires_at)) {
+      return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
+    }
+
+    runSql('UPDATE users SET email_verified = 1, status = ? WHERE LOWER(email) = LOWER(?)', ['Active', cleanEmail], false);
+    runSql('DELETE FROM otp_codes WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+
+    const user = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+    const token = signToken({ id: user.id, email: user.email, role: user.role, name: user.name });
+    return res.json({ token, user: buildLearnerPayload(user) });
+  } catch (err) {
+    return res.status(500).json({ error: 'OTP verification failed.' });
+  }
+});
+
+app.post('/api/auth/learner/resend-otp', authLimiter, async (req, res) => {
+  try {
+    const { email } = req.body || {};
+    if (!email) return res.status(400).json({ error: 'Email is required.' });
+    const cleanEmail = String(email).trim().toLowerCase();
+    const user = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+    if (!user) return res.status(404).json({ error: 'Account not found.' });
+
+    const otp = generateSixDigitOtp();
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+    runSql(
+      'INSERT OR REPLACE INTO otp_codes (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [cleanEmail, otp, 'verify', expiresAt]
+    );
+    await sendOtpEmail({ to: cleanEmail, name: user.name, otp });
+    return res.json({ success: true, message: `A new OTP has been sent to ${cleanEmail}.` });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to resend OTP.' });
+  }
+});
+
+app.post('/api/auth/learner/login', authLimiter, async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
+    const cleanEmail = String(email).trim().toLowerCase();
+    const user = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    if (user.status === 'Blocked') {
+      return res.status(403).json({ error: 'Your account has been blocked. Contact support.' });
+    }
+    const valid = await bcrypt.compare(String(password), user.password_hash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    if (user.email_verified === 0) {
+      const otp = generateSixDigitOtp();
+      runSql(
+        'INSERT OR REPLACE INTO otp_codes (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+        [cleanEmail, otp, 'verify', Date.now() + 10 * 60 * 1000]
+      );
+      await sendOtpEmail({ to: cleanEmail, name: user.name, otp });
+      return res.status(403).json({
+        requiresOtp: true,
+        email: cleanEmail,
+        error: 'Please verify your email with the OTP sent to your inbox.',
+      });
+    }
+
+    const token = signToken({ id: user.id, email: user.email, role: user.role, name: user.name });
+    return res.json({ token, user: buildLearnerPayload(user) });
+  } catch (err) {
+    return res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+app.post('/api/auth/learner/google', authLimiter, async (req, res) => {
+  try {
+    const { email, name } = req.body || {};
+    if (!email) {
+      return res.status(400).json({ error: 'Google email is required.' });
+    }
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanName = String(name || cleanEmail.split('@')[0]).trim();
+    let user = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+
+    if (!user) {
+      const id = `u-${crypto.randomUUID().slice(0, 8)}`;
+      const initials = cleanName
+        .split(/\s+/)
+        .map((s) => s[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2) || 'RV';
+      const randomHash = await bcrypt.hash(crypto.randomUUID(), 10);
+      runSql(
+        `INSERT INTO users (id, name, initials, email, password_hash, role, status, email_verified)
+         VALUES (?, ?, ?, ?, ?, 'learner', 'Active', 1)`,
+        [id, cleanName, initials, cleanEmail, randomHash]
+      );
+      user = queryOne('SELECT * FROM users WHERE id = ?', [id]);
+    }
+
+    if (user.status === 'Blocked') {
+      return res.status(403).json({ error: 'Your account has been blocked.' });
+    }
+
+    const token = signToken({ id: user.id, email: user.email, role: user.role, name: user.name });
+    return res.json({ token, user: buildLearnerPayload(user) });
+  } catch (err) {
+    return res.status(500).json({ error: 'Google sign-in failed.' });
+  }
+});
+
+app.post('/api/auth/learner/forgot-password', authLimiter, async (req, res) => {
+  try {
+    const { email } = req.body || {};
+    if (!email) return res.status(400).json({ error: 'Email address is required.' });
+    const cleanEmail = String(email).trim().toLowerCase();
+    const user = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
+
+    if (!user) {
+      return res.status(404).json({ error: 'No account found with this email address.' });
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const otp = generateSixDigitOtp();
+    const expiresAt = Date.now() + 30 * 60 * 1000;
+
+    runSql('DELETE FROM password_resets WHERE LOWER(email) = LOWER(?)', [cleanEmail], false);
+    runSql(
+      'INSERT INTO password_resets (token, email, expires_at) VALUES (?, ?, ?)',
+      [token, cleanEmail, expiresAt],
+      false
+    );
+    runSql(
+      'INSERT OR REPLACE INTO otp_codes (email, otp, purpose, expires_at) VALUES (?, ?, ?, ?)',
+      [cleanEmail, otp, 'reset', expiresAt]
+    );
+
+    const origin = req.headers.origin || process.env.FRONTEND_URL || 'https://real-vaastu.vercel.app';
+    const resetUrl = `${origin.replace(/\/+$/, '')}/reset-password?token=${token}&email=${encodeURIComponent(cleanEmail)}`;
+
+    await sendPasswordResetEmail({ to: cleanEmail, name: user.name, resetUrl, otp });
+    return res.json({
+      success: true,
+      message: `Password reset link sent to ${cleanEmail}. Check your inbox!`,
+    });
+  } catch (err) {
+    console.error('Forgot password error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to send reset link.' });
+  }
+});
+
+app.post('/api/auth/learner/reset-password', authLimiter, async (req, res) => {
+  try {
+    const { token, email, otp, newPassword } = req.body || {};
+    if (!newPassword || String(newPassword).length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+
+    let targetEmail = null;
+
+    if (token) {
+      const resetRow = queryOne('SELECT * FROM password_resets WHERE token = ?', [String(token).trim()]);
+      if (!resetRow || Date.now() > Number(resetRow.expires_at)) {
+        return res.status(400).json({ error: 'Reset link is invalid or has expired.' });
+      }
+      targetEmail = resetRow.email;
+    } else if (email && otp) {
+      const cleanEmail = String(email).trim().toLowerCase();
+      const otpRow = queryOne('SELECT * FROM otp_codes WHERE LOWER(email) = LOWER(?) AND purpose = ?', [cleanEmail, 'reset']);
+      if (!otpRow || otpRow.otp !== String(otp).trim() || Date.now() > Number(otpRow.expires_at)) {
+        return res.status(400).json({ error: 'Invalid or expired reset OTP.' });
+      }
+      targetEmail = cleanEmail;
+    } else {
+      return res.status(400).json({ error: 'Valid reset token is required.' });
+    }
+
+    const hash = await bcrypt.hash(String(newPassword), 10);
+    runSql('UPDATE users SET password_hash = ?, email_verified = 1 WHERE LOWER(email) = LOWER(?)', [hash, targetEmail], false);
+    runSql('DELETE FROM password_resets WHERE LOWER(email) = LOWER(?)', [targetEmail], false);
+    runSql('DELETE FROM otp_codes WHERE LOWER(email) = LOWER(?)', [targetEmail]);
+
+    return res.json({ success: true, message: 'Password updated successfully. You can now log in with your new password.' });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    return res.status(500).json({ error: 'Failed to reset password.' });
+  }
+});
+
+app.get('/api/auth/learner/me', requireAuth, (req, res) => {
+  const user = queryOne('SELECT * FROM users WHERE id = ?', [req.user.id]);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  return res.json({ user: buildLearnerPayload(user) });
 });
 
 // ================= PUBLIC CATALOG =================

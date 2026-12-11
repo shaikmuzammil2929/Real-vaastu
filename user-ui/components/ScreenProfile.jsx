@@ -74,13 +74,6 @@ export function ScreenProfile({
             <ArrowRight className="w-3.5 h-3.5 text-[#5B645E]" />
           </button>
         </div>
-
-        <Link to="/admin" className="block">
-          <PrimaryButton variant="outline" fullWidth size="sm">
-            <span>Switch to Admin Portal</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </PrimaryButton>
-        </Link>
       </div>
     </div>
   );

@@ -104,15 +104,6 @@ export function UserNavbar({ activeTab, setActiveTab, onOpenProfile }) {
                 <div className="text-[10px] text-[#047857] font-semibold leading-tight">Enrolled Learner</div>
               </div>
             </div>
-
-            {/* Switch to Admin Link */}
-            <Link
-              to="/admin"
-              className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-all shadow-2xs"
-            >
-              <span>Admin Portal</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
           </div>
         </div>
       </div>
@@ -146,15 +137,6 @@ export function UserNavbar({ activeTab, setActiveTab, onOpenProfile }) {
               </button>
             );
           })}
-          <div className="pt-2 border-t border-slate-100">
-            <Link
-              to="/admin"
-              className="w-full flex items-center justify-center gap-1.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold"
-            >
-              <span>Switch to Admin Portal</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
         </div>
       )}
     </header>

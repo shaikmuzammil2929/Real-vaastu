@@ -3,6 +3,8 @@ import { COURSES as FALLBACK_COURSES, BOOKS as FALLBACK_BOOKS } from '../data/mo
 import { apiFetch, subscribeCatalogEvents } from '../lib/api';
 
 const LearnerContext = createContext(null);
+const LEARNER_TOKEN_KEY = 'rv_learner_token';
+const LEARNER_USER_ID_KEY = 'rv_learner_user_id';
 
 const DEFAULT_PROFILE = {
   name: 'Rajesh Kumar',
@@ -21,6 +23,21 @@ export function LearnerProvider({ children }) {
   const [upcomingClasses, setUpcomingClasses] = useState([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState('');
+
+  const [learnerToken, setLearnerToken] = useState(() => {
+    try {
+      return localStorage.getItem(LEARNER_TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [userId, setUserId] = useState(() => {
+    try {
+      return localStorage.getItem(LEARNER_USER_ID_KEY) || 'u1';
+    } catch {
+      return 'u1';
+    }
+  });
 
   const [state, setState] = useState({
     enrolledCourseIds: ['c2', 'c1'],
@@ -78,7 +95,7 @@ export function LearnerProvider({ children }) {
 
   const fetchLearnerState = useCallback(async () => {
     try {
-      const data = await apiFetch('/api/learner/state?userId=u1');
+      const data = await apiFetch(`/api/learner/state?userId=${encodeURIComponent(userId)}`);
       setState((prev) => ({
         enrolledCourseIds: data.enrolledCourseIds || prev.enrolledCourseIds,
         courseProgress: data.courseProgress || prev.courseProgress,
@@ -90,6 +107,35 @@ export function LearnerProvider({ children }) {
     } catch {
       // Keep current state if backend is unreachable
     }
+  }, [userId]);
+
+  const setAuthSession = useCallback((token, user) => {
+    try {
+      localStorage.setItem(LEARNER_TOKEN_KEY, token || '');
+      if (user?.id) localStorage.setItem(LEARNER_USER_ID_KEY, user.id);
+    } catch {
+      // Ignore storage errors
+    }
+    setLearnerToken(token || '');
+    if (user?.id) setUserId(user.id);
+    if (user) {
+      setState((prev) => ({
+        ...prev,
+        profile: { ...prev.profile, ...user },
+      }));
+    }
+  }, []);
+
+  const logoutLearner = useCallback(() => {
+    try {
+      localStorage.removeItem(LEARNER_TOKEN_KEY);
+      localStorage.removeItem(LEARNER_USER_ID_KEY);
+    } catch {
+      // Ignore
+    }
+    setLearnerToken('');
+    setUserId('u1');
+    setState((prev) => ({ ...prev, profile: DEFAULT_PROFILE }));
   }, []);
 
   useEffect(() => {
@@ -232,6 +278,10 @@ export function LearnerProvider({ children }) {
     toggleBookmark,
     setReadingPage,
     updateProfile,
+    isAuthenticated: Boolean(learnerToken),
+    userId,
+    setAuthSession,
+    logoutLearner,
   };
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

@@ -381,12 +381,12 @@ export function AppShell({
                   );
                 })}
                 <Link
-                  to="/admin"
+                  to="/login"
                   onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#1F2937] hover:bg-[#EFE7D4]/70 transition-colors"
+                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#115B2E] hover:bg-[#EFE7D4]/70 transition-colors"
                 >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Admin Portal</span>
+                  <User className="w-4 h-4" />
+                  <span>Login / Account</span>
                 </Link>
               </nav>
             </div>
