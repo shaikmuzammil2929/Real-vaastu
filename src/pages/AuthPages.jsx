@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { apiFetch } from '../lib/api';
@@ -94,10 +94,18 @@ export function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [googleClientId, setGoogleClientId] = useState(
+    import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+  );
 
-  const [googleModalOpen, setGoogleModalOpen] = useState(false);
-  const [googleEmail, setGoogleEmail] = useState('');
-  const [googleName, setGoogleName] = useState('');
+  useEffect(() => {
+    if (googleClientId) return;
+    apiFetch('/api/config/public')
+      .then((res) => {
+        if (res.googleClientId) setGoogleClientId(res.googleClientId);
+      })
+      .catch(() => {});
+  }, [googleClientId]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -117,24 +125,43 @@ export function LoginPage() {
     }
   };
 
-  const handleGoogleSubmit = async (e) => {
-    e.preventDefault();
-    if (!googleEmail.trim()) return;
+  const handleContinueWithGoogle = () => {
     setError('');
-    setLoading(true);
-    try {
-      const res = await apiFetch('/api/auth/learner/google', {
-        method: 'POST',
-        body: { email: googleEmail.trim(), name: googleName.trim() },
-      });
-      setAuthSession(res.token, res.user);
-      setGoogleModalOpen(false);
-      navigate('/');
-    } catch (err) {
-      setError(err.message || 'Google sign-in failed.');
-    } finally {
-      setLoading(false);
+    if (!googleClientId) {
+      setError('Google Sign-In is not configured yet.');
+      return;
     }
+    const g = window.google;
+    if (!g?.accounts?.oauth2) {
+      setError('Google Sign-In SDK is still loading. Please try again in a moment.');
+      return;
+    }
+
+    setLoading(true);
+    const client = g.accounts.oauth2.initTokenClient({
+      client_id: googleClientId,
+      scope: 'openid email profile',
+      callback: async (tokenResponse) => {
+        if (tokenResponse.error || !tokenResponse.access_token) {
+          setLoading(false);
+          setError(tokenResponse.error_description || 'Google sign-in was cancelled.');
+          return;
+        }
+        try {
+          const res = await apiFetch('/api/auth/learner/google', {
+            method: 'POST',
+            body: { accessToken: tokenResponse.access_token },
+          });
+          setAuthSession(res.token, res.user);
+          navigate('/');
+        } catch (err) {
+          setError(err.message || 'Google sign-in failed.');
+        } finally {
+          setLoading(false);
+        }
+      },
+    });
+    client.requestAccessToken();
   };
 
   return (
@@ -207,8 +234,9 @@ export function LoginPage() {
 
       <button
         type="button"
-        onClick={() => setGoogleModalOpen(true)}
-        className="w-full py-3.5 rounded-full bg-white hover:bg-[#FAF6EA] border border-[#E5DEC9] text-[#141916] font-bold text-sm shadow-xs flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+        disabled={loading}
+        onClick={handleContinueWithGoogle}
+        className="w-full py-3.5 rounded-full bg-white hover:bg-[#FAF6EA] border border-[#E5DEC9] text-[#141916] font-bold text-sm shadow-xs flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-60"
       >
         <GoogleIcon />
         <span>Continue with Google</span>
@@ -220,46 +248,6 @@ export function LoginPage() {
           Create Account
         </Link>
       </p>
-
-      {/* Google Account Picker Modal */}
-      {googleModalOpen && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-[#EAE2D3] space-y-4">
-            <div className="flex items-center gap-2.5">
-              <GoogleIcon />
-              <div>
-                <h3 className="text-sm font-bold text-[#141916]">Continue with Google</h3>
-                <p className="text-[11px] text-[#6B7280]">Enter your Google account email to sign in</p>
-              </div>
-            </div>
-            <form onSubmit={handleGoogleSubmit} className="space-y-3 text-xs">
-              <input
-                type="email"
-                required
-                value={googleEmail}
-                onChange={(e) => setGoogleEmail(e.target.value)}
-                placeholder="yourname@gmail.com"
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-              />
-              <input
-                type="text"
-                value={googleName}
-                onChange={(e) => setGoogleName(e.target.value)}
-                placeholder="Full Name (optional)"
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-              />
-              <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setGoogleModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">
-                  Cancel
-                </button>
-                <button type="submit" disabled={loading} className="px-4 py-2 rounded-full bg-[#0A5828] text-white font-bold cursor-pointer">
-                  Continue
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </AuthShell>
   );
 }

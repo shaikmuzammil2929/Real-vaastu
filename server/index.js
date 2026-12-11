@@ -400,14 +400,48 @@ app.post('/api/auth/learner/login', authLimiter, async (req, res) => {
   }
 });
 
+app.get('/api/config/public', (_req, res) => {
+  res.json({
+    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  });
+});
+
 app.post('/api/auth/learner/google', authLimiter, async (req, res) => {
   try {
-    const { email, name } = req.body || {};
-    if (!email) {
-      return res.status(400).json({ error: 'Google email is required.' });
+    const { accessToken, credential, email, name } = req.body || {};
+    let verifiedEmail = '';
+    let verifiedName = '';
+
+    if (accessToken) {
+      const gRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const profile = await gRes.json().catch(() => ({}));
+      if (!gRes.ok || !profile.email) {
+        return res.status(401).json({ error: 'Invalid Google access token.' });
+      }
+      verifiedEmail = profile.email;
+      verifiedName = profile.name || '';
+    } else if (credential) {
+      const tRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+      );
+      const info = await tRes.json().catch(() => ({}));
+      const expectedCid = process.env.GOOGLE_CLIENT_ID;
+      if (!tRes.ok || !info.email || (expectedCid && info.aud !== expectedCid)) {
+        return res.status(401).json({ error: 'Invalid Google ID token.' });
+      }
+      verifiedEmail = info.email;
+      verifiedName = info.name || '';
+    } else if (email && process.env.NODE_ENV !== 'production') {
+      verifiedEmail = email;
+      verifiedName = name || '';
+    } else {
+      return res.status(400).json({ error: 'Google sign-in token is required.' });
     }
-    const cleanEmail = String(email).trim().toLowerCase();
-    const cleanName = String(name || cleanEmail.split('@')[0]).trim();
+
+    const cleanEmail = String(verifiedEmail).trim().toLowerCase();
+    const cleanName = String(verifiedName || cleanEmail.split('@')[0]).trim();
     let user = queryOne('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [cleanEmail]);
 
     if (!user) {
