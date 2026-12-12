@@ -1,41 +1,60 @@
-import React, { useState, useId } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useId, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   X,
   ArrowRight,
   MonitorPlay,
-  BookOpen,
-  Landmark,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
+import { CategoryIconGrid } from '../components/ui/CategoryIconGrid';
+import { EXPLORE_CATEGORIES } from '../data/categoriesAndConsultants';
 import { useLearner } from '../context/LearnerContext';
 
 export function ExploreClassesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { courses } = useLearner();
-  const [category, setCategory] = useState('All');
+  const [category, setCategory] = useState(() => searchParams.get('category') || 'All');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputId = useId();
 
+  useEffect(() => {
+    const paramCat = searchParams.get('category');
+    if (paramCat) setCategory(paramCat);
+  }, [searchParams]);
+
+  const handleSelectCategory = (cat) => {
+    if (cat.filterKey === 'Books') {
+      navigate('/books');
+      return;
+    }
+    setCategory(cat.filterKey);
+    if (cat.filterKey === 'All') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category: cat.filterKey });
+    }
+  };
+
   const filteredCourses = courses.filter((course) => {
-    const matchesCat = category === 'All' || course.category === category;
+    const matchesCat =
+      category === 'All' ||
+      (course.category || '').toLowerCase() === category.toLowerCase() ||
+      (course.title || '').toLowerCase().includes(category.toLowerCase()) ||
+      (course.subtitle || '').toLowerCase().includes(category.toLowerCase());
     const q = searchQuery.trim().toLowerCase();
     const matchesQuery =
       !q ||
       course.title.toLowerCase().includes(q) ||
-      course.subtitle.toLowerCase().includes(q) ||
-      course.instructor?.name.toLowerCase().includes(q);
+      (course.subtitle && course.subtitle.toLowerCase().includes(q)) ||
+      (course.instructor?.name && course.instructor.name.toLowerCase().includes(q));
     return matchesCat && matchesQuery;
   });
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-  };
-
   return (
     <AppShell mobileHeaderVariant="brand" showMobileBell={false}>
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-0.5 pb-3 md:py-7 space-y-2.5 md:space-y-5">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-0.5 pb-4 md:py-7 space-y-3.5 md:space-y-5">
         {/* ================= HERO HEADER + TEMPLE ILLUSTRATION ================= */}
         <section className="relative min-h-[78px] sm:min-h-[124px] flex items-center justify-between pt-0.5 pb-0.5 overflow-hidden">
           <div className="relative z-10 max-w-[64%] sm:max-w-md space-y-0.5 sm:space-y-1">
@@ -64,10 +83,10 @@ export function ExploreClassesPage() {
           </div>
         </section>
 
-        {/* ================= SEARCH BAR + CATEGORY PILLS ================= */}
-        <section aria-label="Search and filter classes" className="space-y-2.5 relative z-10">
+        {/* ================= SEARCH BAR + CATEGORY CARD GRID ================= */}
+        <section aria-label="Search and filter classes" className="space-y-3 relative z-10">
           <search>
-            <form onSubmit={handleSearchSubmit} className="relative">
+            <form onSubmit={(e) => e.preventDefault()} className="relative">
               <label htmlFor={searchInputId} className="sr-only">
                 Search classes
               </label>
@@ -86,7 +105,7 @@ export function ExploreClassesPage() {
                 autoCapitalize="none"
                 spellCheck={false}
                 enterKeyHint="search"
-                className="w-full pl-10 pr-10 py-2 sm:py-2.5 bg-white rounded-full text-sm text-[#141916] placeholder-[#6B7280] border border-[#E5DEC9] shadow-[0_2px_10px_rgba(15,35,20,0.04)] focus:outline-none focus:border-[#115B2E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115B2E]"
+                className="w-full pl-10 pr-10 py-2.5 bg-white rounded-full text-sm text-[#141916] placeholder-[#6B7280] border border-[#E5DEC9] shadow-[0_2px_10px_rgba(15,35,20,0.04)] focus:outline-none focus:border-[#115B2E]"
               />
               {searchQuery && (
                 <button
@@ -101,135 +120,83 @@ export function ExploreClassesPage() {
             </form>
           </search>
 
-          {/* Horizontal Category Filter Pills */}
-          <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
-            <FilterPill
-              label="All"
-              active={category === 'All'}
-              onClick={() => setCategory('All')}
-            />
-            <FilterPill
-              label="Astrology"
-              active={category === 'Astrology'}
-              onClick={() => setCategory('Astrology')}
-              icon={<AstrologyWheelIcon active={category === 'Astrology'} />}
-            />
-            <FilterPill
-              label="Vaastu"
-              active={category === 'Vasthu'}
-              onClick={() => setCategory('Vasthu')}
-              icon={
-                <Landmark
-                  aria-hidden="true"
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
-                    category === 'Vasthu' ? 'text-white' : 'text-[#D99B26]'
-                  }`}
-                />
-              }
-            />
-            <button
-              type="button"
-              onClick={() => navigate('/books')}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[12px] sm:text-[12.5px] font-semibold leading-none bg-white text-[#141916] border border-[#E5DEC9] hover:border-[#115B2E]/50 shadow-[0_1px_3px_rgba(15,35,20,0.04)] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115B2E]"
-            >
-              <BookOpen aria-hidden="true" className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#141916] shrink-0" />
-              <span>Books</span>
-            </button>
-          </div>
+          {/* Rounded Category Icon Grid (4-col mobile, 6-col desktop) */}
+          <CategoryIconGrid
+            items={EXPLORE_CATEGORIES}
+            activeKey={category}
+            onSelect={handleSelectCategory}
+            columnsClass="grid-cols-4 sm:grid-cols-6"
+          />
         </section>
 
-        {/* ================= COURSES LIST ================= */}
-        {filteredCourses.length > 0 ? (
-          <section aria-label="Available classes" className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4 relative z-10">
-            {filteredCourses.map((course, idx) => (
-              <Link
-                key={course.id}
-                to={`/classes/${course.id}`}
-                className="group bg-white p-2.5 sm:p-3 rounded-[18px] sm:rounded-[20px] border border-[#ECE4D3] shadow-[0_4px_16px_rgba(15,35,20,0.06)] hover:border-[#115B2E]/45 transition-all flex items-center gap-3 sm:gap-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115B2E]"
+        {/* ================= CLASSES LIST ================= */}
+        <section aria-label="Available courses" className="relative z-10">
+          {filteredCourses.length === 0 ? (
+            <div className="bg-white rounded-[22px] border border-[#EAE2D3] p-8 text-center space-y-2.5 shadow-[0_4px_16px_rgba(15,35,20,0.05)]">
+              <p className="text-sm font-bold text-[#141916]">
+                No classes found in {category === 'Vasthu' ? 'Vaastu' : category} yet.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleSelectCategory(EXPLORE_CATEGORIES[0])}
+                className="text-xs font-bold text-[#115B2E] hover:underline cursor-pointer"
               >
-                <div className="w-[106px] h-[78px] sm:w-[132px] sm:h-[100px] rounded-[12px] sm:rounded-[14px] overflow-hidden shrink-0 border border-[#EAE2D3] bg-[#F5EFE2]">
-                  <img
-                    src={course.image}
-                    alt={course.title}
-                    width={1200}
-                    height={896}
-                    loading={idx > 1 ? 'lazy' : undefined}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
+                Show all classes
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+              {filteredCourses.map((course) => (
+                <article
+                  key={course.id}
+                  onClick={() => navigate(`/classes/${course.id}`)}
+                  className="group bg-white p-3 sm:p-3.5 rounded-[22px] border border-[#EAE2D3] shadow-[0_4px_16px_rgba(15,35,20,0.06)] hover:border-[#115B2E]/40 hover:shadow-[0_8px_22px_rgba(15,35,20,0.09)] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Link
+                      to={`/classes/${course.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-[106px] h-[78px] sm:w-[118px] sm:h-[86px] rounded-[14px] overflow-hidden shrink-0 bg-[#FAF5E8] border border-[#E6DEC9]"
+                    >
+                      <img
+                        src={course.image}
+                        alt={course.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </Link>
 
-                <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch py-0.5">
-                  <div>
-                    <h2 className="text-[14px] sm:text-[16px] font-extrabold text-[#141916] leading-[1.2] group-hover:text-[#115B2E] transition-colors">
-                      {course.title}
-                    </h2>
-                    <p className="text-[11px] sm:text-[12px] text-[#5B645E] font-medium mt-0.5 sm:mt-1 flex items-center gap-1.5">
-                      <MonitorPlay aria-hidden="true" className="w-3.5 h-3.5 text-[#5B645E] shrink-0" />
-                      <span>
-                        {course.sessions} • {course.type}
-                      </span>
-                    </p>
+                    <div className="min-w-0 flex flex-col justify-between py-0.5 space-y-1">
+                      <h2 className="text-[14.5px] sm:text-[15.5px] font-extrabold text-[#141916] leading-snug line-clamp-2 group-hover:text-[#115B2E] transition-colors">
+                        {course.title}
+                      </h2>
+
+                      <div className="flex items-center gap-1.5 text-[11.5px] sm:text-xs font-medium text-[#4B5563]">
+                        <MonitorPlay className="w-3.5 h-3.5 text-[#115B2E] shrink-0" />
+                        <span className="truncate">
+                          {course.sessions} • {course.type}
+                        </span>
+                      </div>
+
+                      <div className="text-[17px] sm:text-[18px] font-extrabold text-[#115B2E] leading-none pt-0.5">
+                        ₹{Number(course.price).toLocaleString('en-IN')}
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-[16px] sm:text-[18px] font-extrabold text-[#143622] tracking-tight">
-                      ₹{course.price.toLocaleString('en-IN')}
-                    </span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#115B2E] group-hover:bg-[#0B4623] text-white flex items-center justify-center shadow-xs transition-colors shrink-0">
-                      <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.4]" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </section>
-        ) : (
-          <div className="bg-white p-10 rounded-[20px] border border-[#ECE4D3] text-center space-y-2 relative z-10">
-            <p className="text-sm font-bold text-[#141916]">No matching classes found</p>
-            <p className="text-xs text-[#5B645E]">
-              Try adjusting your search keywords or switching the category filter.
-            </p>
-          </div>
-        )}
+                  <Link
+                    to={`/classes/${course.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`View ${course.title}`}
+                    className="w-10 h-10 rounded-full bg-[#115B2E] group-hover:bg-[#0D4A25] text-white flex items-center justify-center shrink-0 shadow-[0_3px_8px_rgba(17,91,46,0.28)] transition-transform group-hover:translate-x-0.5"
+                  >
+                    <ArrowRight className="w-[18px] h-[18px] stroke-[2.4]" />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </AppShell>
-  );
-}
-
-function FilterPill({ label, icon, active = false, onClick }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[12px] sm:text-[12.5px] font-semibold leading-none transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#115B2E] ${
-        active
-          ? 'bg-[#115B2E] text-white shadow-xs font-bold'
-          : 'bg-white text-[#141916] border border-[#E5DEC9] hover:border-[#115B2E]/50 shadow-[0_1px_3px_rgba(15,35,20,0.04)]'
-      }`}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-function AstrologyWheelIcon({ active }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#5B21B6]'}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <circle cx="12" cy="12" r="8.5" />
-      <circle cx="12" cy="12" r="3" fill="currentColor" />
-      <line x1="12" y1="2" x2="12" y2="22" />
-      <line x1="2" y1="12" x2="22" y2="12" />
-      <line x1="4.9" y1="4.9" x2="19.1" y2="19.1" />
-      <line x1="19.1" y1="4.9" x2="4.9" y2="19.1" />
-    </svg>
   );
 }

@@ -6,12 +6,12 @@ import {
   BookOpen,
   MonitorPlay,
   User,
+  Headphones,
   Bell,
   ArrowLeft,
   CheckCheck,
   Menu,
   X,
-  LayoutDashboard,
 } from 'lucide-react';
 import { useLearner } from '../../context/LearnerContext';
 import { CheckoutModal } from '../../../user-ui/components/CheckoutModal';
@@ -21,6 +21,7 @@ const DESKTOP_NAV = [
   { to: '/classes', label: 'Classes', icon: GraduationCap },
   { to: '/books', label: 'Books', icon: BookOpen },
   { to: '/my-classes', label: 'My Learning', icon: MonitorPlay },
+  { to: '/consultation', label: 'Consultation', icon: Headphones },
 ];
 
 const MOBILE_NAV = [
@@ -28,7 +29,7 @@ const MOBILE_NAV = [
   { to: '/classes', label: 'Classes', icon: GraduationCap },
   { to: '/books', label: 'Books', icon: BookOpen },
   { to: '/my-classes', label: 'My Learning', icon: MonitorPlay },
-  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/consultation', label: 'Consultation', icon: Headphones },
 ];
 
 /**

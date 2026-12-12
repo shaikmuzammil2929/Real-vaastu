@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { COURSES as FALLBACK_COURSES, BOOKS as FALLBACK_BOOKS } from '../data/mockData';
+import { INITIAL_CONSULTANTS } from '../data/categoriesAndConsultants';
 import { apiFetch, subscribeCatalogEvents } from '../lib/api';
 
 const LearnerContext = createContext(null);
 const LEARNER_TOKEN_KEY = 'rv_learner_token';
 const LEARNER_USER_ID_KEY = 'rv_learner_user_id';
+const CONSULTANTS_KEY = 'rv_consultants_v1';
 
 const DEFAULT_PROFILE = {
   name: 'Rajesh Kumar',
@@ -21,6 +23,49 @@ export function LearnerProvider({ children }) {
   const [courses, setCourses] = useState(FALLBACK_COURSES);
   const [books, setBooks] = useState(FALLBACK_BOOKS);
   const [upcomingClasses, setUpcomingClasses] = useState([]);
+  const [consultants, setConsultants] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CONSULTANTS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return INITIAL_CONSULTANTS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CONSULTANTS_KEY, JSON.stringify(consultants));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [consultants]);
+
+  const addConsultant = useCallback((consultant) => {
+    setConsultants((prev) => [
+      {
+        ...consultant,
+        id: `con-${Date.now()}`,
+        rating: consultant.rating ?? 4.9,
+        reviewsCount: consultant.reviewsCount ?? 120,
+        bookingsCount: consultant.bookingsCount ?? 0,
+        online: true,
+        active: consultant.active ?? true,
+      },
+      ...prev,
+    ]);
+  }, []);
+
+  const updateConsultant = useCallback((id, patch) => {
+    setConsultants((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  }, []);
+
+  const deleteConsultant = useCallback((id) => {
+    setConsultants((prev) => prev.filter((c) => c.id !== id));
+  }, []);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState('');
 
@@ -282,6 +327,10 @@ export function LearnerProvider({ children }) {
     userId,
     setAuthSession,
     logoutLearner,
+    consultants,
+    addConsultant,
+    updateConsultant,
+    deleteConsultant,
   };
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

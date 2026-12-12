@@ -9,6 +9,7 @@ import {
   Layers,
   BarChart2,
   Settings,
+  Headphones,
   ExternalLink,
   X,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ export const ADMIN_NAV_ITEMS = [
   { id: 'books', label: 'Books', shortLabel: 'Books', icon: BookOpen, path: '/admin/books' },
   { id: 'users', label: 'Users', shortLabel: 'Users', icon: Users, path: '/admin/users' },
   { id: 'categories', label: 'Categories / Courses', shortLabel: 'Courses', icon: Layers, path: '/admin/categories' },
+  { id: 'consultants', label: 'Consultant Management', shortLabel: 'Consultants', icon: Headphones, path: '/admin/consultants' },
   { id: 'reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart2, path: '/admin/reports' },
   { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, path: '/admin/settings' },
 ];
@@ -30,9 +32,9 @@ export const MOBILE_BOTTOM_NAV_ITEMS = [
   ADMIN_NAV_ITEMS[0], // Dashboard
   ADMIN_NAV_ITEMS[1], // Live Classes
   ADMIN_NAV_ITEMS[4], // Books
-  ADMIN_NAV_ITEMS[5], // Users
-  ADMIN_NAV_ITEMS[7], // Reports
-  ADMIN_NAV_ITEMS[8], // Settings
+  ADMIN_NAV_ITEMS[7], // Consultant Management
+  ADMIN_NAV_ITEMS[8], // Reports
+  ADMIN_NAV_ITEMS[9], // Settings
 ];
 
 function SidebarContent({ activeTab, onNavigate, onClose, showClose = false }) {

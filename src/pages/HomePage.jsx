@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   GraduationCap,
   BookOpen,
@@ -9,9 +9,12 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { CategoryIconGrid } from '../components/ui/CategoryIconGrid';
+import { EXPLORE_CATEGORIES } from '../data/categoriesAndConsultants';
 import { useLearner } from '../context/LearnerContext';
 
 export function HomePage() {
+  const navigate = useNavigate();
   const {
     courses,
     books,
@@ -94,6 +97,67 @@ export function HomePage() {
               Books
             </span>
           </Link>
+        </section>
+
+        {/* ================= BOOK A CONSULTATION BANNER ================= */}
+        <section aria-label="Book a Consultation" className="relative z-10">
+          <div className="rounded-3xl bg-gradient-to-r from-[#0B4F28] via-[#116936] to-[#0D562C] text-white p-3.5 sm:p-5 shadow-[0_8px_22px_rgba(11,81,39,0.22)] flex items-center justify-between gap-3 overflow-hidden">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <img
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=180&auto=format&fit=crop&q=80"
+                alt="Consultant"
+                className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl object-cover border-2 border-amber-300/40 shrink-0"
+              />
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-base sm:text-xl font-extrabold leading-tight">
+                  <span className="text-white">Book a </span>
+                  <span className="text-[#FDE047]">Consultation</span>
+                </h2>
+                <p className="text-[11px] sm:text-xs text-emerald-100 leading-snug line-clamp-2">
+                  Get Personal Guidance on Astrology, Vaastu, Numerology &amp; More
+                </p>
+                <Link
+                  to="/consultation"
+                  className="inline-flex items-center gap-1.5 mt-1 px-3.5 py-1.5 rounded-full bg-white text-[#0E4B28] text-xs font-extrabold hover:bg-emerald-50 transition-colors shadow-xs"
+                >
+                  <span>Book Consultation</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+            <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-white/10 items-center justify-center shrink-0">
+              <Calendar className="w-6 h-6 text-[#FDE047]" />
+            </div>
+          </div>
+        </section>
+
+        {/* ================= EXPLORE CATEGORIES ================= */}
+        <section className="space-y-2.5 sm:space-y-3 relative z-10">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[18px] sm:text-[20px] font-extrabold text-[#143622] tracking-tight">
+              Explore Categories
+            </h2>
+            <Link
+              to="/classes"
+              className="text-[13px] sm:text-sm font-semibold text-[#115B2E] hover:underline inline-flex items-center gap-1 rounded-md"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-4 h-4 stroke-[2.2]" />
+            </Link>
+          </div>
+
+          <CategoryIconGrid
+            items={EXPLORE_CATEGORIES.slice(1, 11)}
+            activeKey=""
+            columnsClass="grid-cols-5"
+            onSelect={(cat) => {
+              if (cat.filterKey === 'Books') {
+                navigate('/books');
+              } else {
+                navigate(`/classes?category=${encodeURIComponent(cat.filterKey)}`);
+              }
+            }}
+          />
         </section>
 
         {/* ================= MY LEARNING SECTION ================= */}

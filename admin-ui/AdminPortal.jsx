@@ -12,6 +12,7 @@ import { LiveClassesPage } from './components/LiveClassesPage';
 import { BooksPage } from './components/BooksPage';
 import { UsersPage } from './components/UsersPage';
 import { CategoriesCoursesPage } from './components/CategoriesCoursesPage';
+import { ConsultantsPage } from './components/ConsultantsPage';
 import { SettingsPage } from './components/SettingsPage';
 import { CourseManagementForm } from './components/CourseManagementModal';
 import { BookManagementForm } from './components/BookManagementModal';
@@ -647,6 +648,11 @@ export function AdminPortal() {
                 }}
                 showToast={showToast}
               />
+            )}
+
+            {/* ================= 6B. CONSULTANT MANAGEMENT ================= */}
+            {activeTab === 'consultants' && (
+              <ConsultantsPage onNavigate={navigateToSection} showToast={showToast} />
             )}
 
             {/* ================= 7. REPORTS & ANALYTICS ================= */}

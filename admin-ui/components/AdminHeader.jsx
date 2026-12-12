@@ -8,6 +8,7 @@ import {
   Users,
   GraduationCap,
   Settings,
+  Headphones,
   Bell,
   ChevronDown,
   Menu,
@@ -56,6 +57,12 @@ const TAB_META = {
     subtitle: 'Create, manage and organize course categories and courses',
     icon: GraduationCap,
     iconBg: 'bg-blue-600 text-white',
+  },
+  consultants: {
+    title: 'Consultant Management',
+    subtitle: 'Add, manage consultants, set prices & track revenue',
+    icon: Headphones,
+    iconBg: 'bg-[#115B2E] text-white',
   },
   reports: {
     title: 'Reports & Analytics',
