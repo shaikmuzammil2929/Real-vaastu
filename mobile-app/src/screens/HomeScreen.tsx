@@ -141,10 +141,16 @@ export function HomeScreen() {
               onPress={() => navigation.navigate('CourseDetail', { courseId: liveCourse.id })}
               style={styles.learningCard}
             >
-              <Image
-                source={{ uri: resolveAssetUrl(liveCourse.image) || undefined }}
-                style={styles.thumb}
-              />
+              <View style={{ position: 'relative' }}>
+                <Image
+                  source={{ uri: resolveAssetUrl(liveCourse.image) || undefined }}
+                  style={styles.thumb}
+                />
+                <View style={styles.liveBadge}>
+                  <View style={styles.liveDot} />
+                  <Text style={styles.liveText}>LIVE</Text>
+                </View>
+              </View>
               <View style={styles.learningInfo}>
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {liveCourse.title}
@@ -152,8 +158,14 @@ export function HomeScreen() {
                 <View style={styles.metaRow}>
                   <Calendar size={12} color={COLORS.forestGreen} />
                   <Text style={styles.metaText} numberOfLines={1}>
-                    {liveCourse.sessions} • {courseProgress[liveCourse.id] || 60}%
+                    Next Class: Today, 7:00 PM
                   </Text>
+                </View>
+                <View style={styles.progRow}>
+                  <View style={styles.progTrack}>
+                    <View style={[styles.progFill, { width: `${courseProgress[liveCourse.id] || 60}%` }]} />
+                  </View>
+                  <Text style={styles.progPct}>{courseProgress[liveCourse.id] || 60}%</Text>
                 </View>
                 <Pressable
                   onPress={() =>
@@ -161,7 +173,7 @@ export function HomeScreen() {
                       ? Linking.openURL(liveCourse.meetingLink)
                       : navigation.navigate('CourseDetail', { courseId: liveCourse.id })
                   }
-                  style={styles.joinBtn}
+                  style={styles.joinBtnFull}
                 >
                   <Video size={14} color="#FFFFFF" />
                   <Text style={styles.joinBtnText}>Join Class</Text>
@@ -305,6 +317,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  joinBtnFull: {
+    backgroundColor: COLORS.forestGreen,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  liveBadge: {
+    position: 'absolute',
+    top: 5,
+    left: 5,
+    backgroundColor: '#DC2626',
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  liveDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#FFFFFF' },
+  liveText: { color: '#FFFFFF', fontSize: 9, fontWeight: '900' },
+  progRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  progTrack: { flex: 1, height: 6, backgroundColor: '#E5E7EB', borderRadius: 3, overflow: 'hidden' },
+  progFill: { height: '100%', backgroundColor: COLORS.forestGreen },
+  progPct: { fontSize: 11, fontWeight: '800', color: COLORS.textPrimary },
   joinBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   readNow: { fontSize: 12, fontWeight: '800', color: COLORS.forestGreen, marginTop: 2 },
   recCard: {

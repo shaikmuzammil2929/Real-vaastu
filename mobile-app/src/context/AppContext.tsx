@@ -86,37 +86,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  const refreshAll = useCallback(async () => {
+  const refreshAll = useCallback(async (overrideUserId?: string) => {
+    const activeUid = overrideUserId !== undefined ? overrideUserId : userId;
     try {
       setError('');
-      const [coursesRes, booksRes, consultantsRes, stateRes, notifRes] = await Promise.all([
+      const [coursesRes, booksRes, consultantsRes] = await Promise.all([
         apiRequest<{ courses: Course[] }>('/api/courses'),
         apiRequest<{ books: Book[] }>('/api/books'),
         apiRequest<{ consultants: Consultant[] }>('/api/consultants'),
-        apiRequest<{
-          enrolledCourseIds: string[];
-          courseProgress: Record<string, number>;
-          purchasedBookIds: string[];
-          bookmarkedPages: Record<string, number[]>;
-          readingProgress: Record<string, number>;
-          profile: UserProfile | null;
-        }>(`/api/learner/state?userId=${encodeURIComponent(userId)}`),
-        apiRequest<{ notifications: AppNotification[]; unreadCount: number }>(
-          `/api/notifications?userId=${encodeURIComponent(userId)}`
-        ),
       ]);
 
       setCourses(coursesRes.courses || []);
       setBooks(booksRes.books || []);
       setConsultants(consultantsRes.consultants || []);
-      setEnrolledCourseIds(stateRes.enrolledCourseIds || []);
-      setCourseProgress(stateRes.courseProgress || {});
-      setPurchasedBookIds(stateRes.purchasedBookIds || []);
-      setBookmarkedPages(stateRes.bookmarkedPages || {});
-      setReadingProgress(stateRes.readingProgress || {});
-      if (stateRes.profile) setProfile(stateRes.profile);
-      setNotifications(notifRes.notifications || []);
-      setUnreadCount(notifRes.unreadCount || 0);
+
+      if (activeUid) {
+        const [stateRes, notifRes] = await Promise.all([
+          apiRequest<{
+            enrolledCourseIds: string[];
+            courseProgress: Record<string, number>;
+            purchasedBookIds: string[];
+            bookmarkedPages: Record<string, number[]>;
+            readingProgress: Record<string, number>;
+            profile: UserProfile | null;
+          }>(`/api/learner/state?userId=${encodeURIComponent(activeUid)}`),
+          apiRequest<{ notifications: AppNotification[]; unreadCount: number }>(
+            `/api/notifications?userId=${encodeURIComponent(activeUid)}`
+          ),
+        ]);
+        setEnrolledCourseIds(stateRes.enrolledCourseIds || []);
+        setCourseProgress(stateRes.courseProgress || {});
+        setPurchasedBookIds(stateRes.purchasedBookIds || []);
+        setBookmarkedPages(stateRes.bookmarkedPages || {});
+        setReadingProgress(stateRes.readingProgress || {});
+        if (stateRes.profile) setProfile(stateRes.profile);
+        setNotifications(notifRes.notifications || []);
+        setUnreadCount(notifRes.unreadCount || 0);
+      }
     } catch (err: any) {
       setError(err?.message || 'Unable to connect to server.');
     } finally {
@@ -129,6 +135,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [refreshAll]);
 
   useEffect(() => {
+    if (!userId) return;
     registerForPushNotificationsAsync(userId).then((t) => {
       if (t) setExpoPushToken(t);
     });
@@ -139,20 +146,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     user: Partial<UserProfile> & { id?: string }
   ) => {
     await AsyncStorage.setItem(STORAGE_TOKEN, nextToken);
-    if (user.id) {
-      await AsyncStorage.setItem(STORAGE_USER_ID, user.id);
-      setUserId(user.id);
-    }
+    const nextUid = user.id || userId || 'u1';
+    await AsyncStorage.setItem(STORAGE_USER_ID, nextUid);
     setToken(nextToken);
+    setUserId(nextUid);
     setProfile((prev) => ({ ...prev, ...user }));
+    await refreshAll(nextUid);
   };
 
   const logout = async () => {
-    await AsyncStorage.removeItem(STORAGE_TOKEN);
-    await AsyncStorage.removeItem(STORAGE_USER_ID);
+    await AsyncStorage.multiRemove([STORAGE_TOKEN, STORAGE_USER_ID]);
     setToken('');
-    setUserId('u1');
-    setProfile(DEFAULT_PROFILE);
+    setUserId('');
+    setEnrolledCourseIds([]);
+    setCourseProgress({});
+    setPurchasedBookIds([]);
+    setBookmarkedPages({});
+    setReadingProgress({});
+    setNotifications([]);
+    setUnreadCount(0);
+    setProfile({
+      ...DEFAULT_PROFILE,
+      name: 'Guest Learner',
+      initials: 'GL',
+      email: 'Sign in to sync your progress',
+    });
   };
 
   const purchaseItem = async (itemType: 'course' | 'book', itemId: string) => {

@@ -82,7 +82,7 @@ export function CategoryGrid({
             ]}
           >
             <View style={styles.iconWrap}>{renderCategoryIcon(cat)}</View>
-            <Text style={styles.label} numberOfLines={2}>
+            <Text style={styles.label} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
               {cat.label}
             </Text>
           </Pressable>
@@ -121,10 +121,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '700',
     color: COLORS.textPrimary,
     textAlign: 'center',
-    lineHeight: 13,
+    lineHeight: 12,
   },
 });

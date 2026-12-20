@@ -39,7 +39,7 @@
       ]
     ],
     "extra": {
-      "apiUrl": "http://16.113.78.21",
+      "apiUrl": "https://real-vaastu.vercel.app",
       "eas": {
         "projectId": "9bab6eb8-2ea8-4a06-86df-2e6980ddd02f"
       }

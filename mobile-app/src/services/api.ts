@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 export const API_BASE_URL: string =
-  (Constants.expoConfig?.extra?.apiUrl as string) || 'http://16.113.78.21';
+  (Constants.expoConfig?.extra?.apiUrl as string) || 'https://real-vaastu.vercel.app';
 
 export function resolveAssetUrl(pathOrUrl?: string): string | null {
   if (!pathOrUrl) return null;

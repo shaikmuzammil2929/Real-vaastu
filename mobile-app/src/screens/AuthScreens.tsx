@@ -58,8 +58,10 @@ export function LoginScreen() {
         body: { email: email.trim(), password },
       });
       await setAuthSession(res.token, res.user);
-      await refreshAll();
-      navigation.navigate('MainTabs');
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs' }],
+      });
     } catch (err: any) {
       Alert.alert('Login Failed', err?.message || 'Invalid credentials.');
     } finally {
@@ -143,8 +145,10 @@ export function RegisterScreen() {
         body: { email: email.trim(), otp: otp.trim() },
       });
       await setAuthSession(res.token, res.user);
-      await refreshAll();
-      navigation.navigate('MainTabs');
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs' }],
+      });
     } catch (err: any) {
       Alert.alert('OTP Error', err?.message || 'Invalid OTP.');
     } finally {
