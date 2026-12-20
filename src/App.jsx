@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { LearnerProvider } from './context/LearnerContext';
+import { LearnerProvider, useLearner } from './context/LearnerContext';
+import { CheckoutModal } from '../user-ui/components/CheckoutModal';
 import { HomePage } from './pages/HomePage';
 import { ExploreClassesPage } from './pages/ExploreClassesPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
@@ -13,6 +14,20 @@ import { ConsultationPage } from './pages/ConsultationPage';
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, GoogleMobileBridgePage } from './pages/AuthPages';
 import { RazorpayMobileBridge } from './pages/RazorpayMobileBridge';
 import { AdminPortal } from '../admin-ui/AdminPortal';
+
+function GlobalCheckoutModal() {
+  const { checkoutItem, closeCheckout, completePurchase, profile, userId } = useLearner();
+  return (
+    <CheckoutModal
+      isOpen={Boolean(checkoutItem)}
+      onClose={closeCheckout}
+      item={checkoutItem}
+      onPaymentSuccess={completePurchase}
+      profile={profile}
+      userId={userId}
+    />
+  );
+}
 
 export function App() {
   return (
@@ -40,6 +55,7 @@ export function App() {
         <Route path="/admin/*" element={<AdminPortal />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <GlobalCheckoutModal />
     </LearnerProvider>
   );
 }

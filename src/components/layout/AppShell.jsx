@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react';
 import { useLearner } from '../../context/LearnerContext';
-import { CheckoutModal } from '../../../user-ui/components/CheckoutModal';
 
 const DESKTOP_NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -56,12 +55,8 @@ export function AppShell({
     notifications,
     unreadCount,
     markNotificationsRead,
-    checkoutItem,
-    closeCheckout,
-    completePurchase,
     isAuthenticated,
     logoutLearner,
-    userId,
   } = useLearner();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -471,16 +466,6 @@ export function AppShell({
           <div className="w-28 h-[3px] rounded-full bg-[#115B2E]/85 mx-auto mt-1.5" aria-hidden="true" />
         </div>
       )}
-
-      {/* Checkout Modal shared across Courses & Books */}
-      <CheckoutModal
-        isOpen={Boolean(checkoutItem)}
-        onClose={closeCheckout}
-        item={checkoutItem}
-        onPaymentSuccess={completePurchase}
-        profile={profile}
-        userId={userId}
-      />
     </div>
   );
 }

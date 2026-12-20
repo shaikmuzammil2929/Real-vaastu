@@ -111,7 +111,7 @@ export function BookStorePage() {
     if (purchasedBookIds.includes(book.id)) {
       navigate(`/reader/${book.id}`);
     } else {
-      openCheckout(book, (purchased) => navigate(`/reader/${purchased.id}`));
+      openCheckout({ ...book, itemType: 'book' }, (purchased) => navigate(`/reader/${purchased.id}`));
     }
   };
 

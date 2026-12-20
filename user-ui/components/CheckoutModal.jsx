@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Check, ShieldCheck, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { apiFetch } from '../../src/lib/api';
 
@@ -19,6 +19,12 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile
   const [isProcessing, setIsProcessing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    setIsProcessing(false);
+    setIsComplete(false);
+    setErrorMsg('');
+  }, [isOpen, item?.id]);
 
   if (!isOpen || !item) return null;
 
@@ -53,9 +59,9 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile
         description: item.title,
         order_id: order.orderId,
         prefill: {
-          name: profile?.name || 'Rajesh Kumar',
-          email: profile?.email || 'rajesh.learner@realvaastu.in',
-          contact: profile?.phone || '+919845012345',
+          name: profile?.name && profile.name !== 'Guest Learner' ? profile.name : 'Learner',
+          email: profile?.email && profile.email.includes('@') ? profile.email : 'learner@realvaastu.in',
+          contact: (profile?.phone || '').replace(/[^\d+]/g, '') || '+919845012345',
         },
         theme: { color: '#047857' },
         modal: {
@@ -105,7 +111,7 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative animate-in fade-in zoom-in-95 duration-200">
         <button
           type="button"

@@ -116,10 +116,11 @@ export function LearnerProvider({ children }) {
 
   const fetchCatalog = useCallback(async () => {
     try {
-      const [coursesRes, booksRes, upcomingRes] = await Promise.all([
+      const [coursesRes, booksRes, upcomingRes, consultantsRes] = await Promise.all([
         apiFetch('/api/courses'),
         apiFetch('/api/books'),
         apiFetch('/api/upcoming-classes'),
+        apiFetch('/api/consultants').catch(() => ({})),
       ]);
       if (Array.isArray(coursesRes.courses)) {
         setCourses(coursesRes.courses);
@@ -129,6 +130,9 @@ export function LearnerProvider({ children }) {
       }
       if (Array.isArray(upcomingRes.upcomingClasses)) {
         setUpcomingClasses(upcomingRes.upcomingClasses);
+      }
+      if (Array.isArray(consultantsRes.consultants) && consultantsRes.consultants.length > 0) {
+        setConsultants(consultantsRes.consultants);
       }
       setCatalogError('');
     } catch (err) {

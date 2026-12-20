@@ -29,7 +29,7 @@ export function CourseDetailPage() {
       navigate('/my-classes');
       return;
     }
-    openCheckout(course, () => {
+    openCheckout({ ...course, itemType: 'course' }, () => {
       navigate('/my-classes');
     });
   };

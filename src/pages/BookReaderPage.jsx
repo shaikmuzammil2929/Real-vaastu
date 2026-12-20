@@ -127,7 +127,7 @@ export function BookReaderPage() {
             </div>
             <button
               type="button"
-              onClick={() => openCheckout(book)}
+              onClick={() => openCheckout({ ...book, itemType: 'book' })}
               className="w-full py-2.5 px-5 bg-[#0F5A2E] hover:bg-[#0B4623] text-white rounded-full text-xs font-semibold cursor-pointer"
             >
               Buy Now • ₹{book.price}

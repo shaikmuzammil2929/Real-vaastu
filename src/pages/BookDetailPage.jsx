@@ -26,7 +26,7 @@ export function BookDetailPage() {
       navigate(`/reader/${book.id}`);
       return;
     }
-    openCheckout(book, (purchased) => {
+    openCheckout({ ...book, itemType: 'book' }, (purchased) => {
       navigate(`/reader/${purchased.id}`);
     });
   };
@@ -143,7 +143,7 @@ export function BookDetailPage() {
                 key={rel.id}
                 book={rel}
                 isPurchased={purchasedBookIds.includes(rel.id)}
-                onBuy={(b) => openCheckout(b, (p) => navigate(`/reader/${p.id}`))}
+                onBuy={(b) => openCheckout({ ...b, itemType: 'book' }, (p) => navigate(`/reader/${p.id}`))}
               />
             ))}
           </div>
