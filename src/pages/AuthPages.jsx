@@ -646,3 +646,70 @@ export function ResetPasswordPage() {
     </AuthShell>
   );
 }
+
+
+export function GoogleMobileBridgePage() {
+  const [searchParams] = useSearchParams();
+  const redirectUri = searchParams.get('redirect') || '';
+  const [clientId, setClientId] = useState(import.meta.env.VITE_GOOGLE_CLIENT_ID || '');
+  const [status, setStatus] = useState('Click below to sign in with your Google account.');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (clientId) return;
+    apiFetch('/api/config/public')
+      .then((res) => {
+        if (res.googleClientId) setClientId(res.googleClientId);
+      })
+      .catch(() => {});
+  }, [clientId]);
+
+  const startGoogleAuth = () => {
+    setError('');
+    const g = window.google;
+    if (!clientId || !g?.accounts?.oauth2) {
+      setError('Google Sign-In is still loading. Please tap again in a second.');
+      return;
+    }
+    setStatus('Opening Google account chooser...');
+    const client = g.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'openid email profile',
+      callback: (resp) => {
+        if (resp.error || !resp.access_token) {
+          setError(resp.error_description || 'Google sign-in was cancelled.');
+          return;
+        }
+        if (redirectUri) {
+          const sep = redirectUri.includes('?') ? '&' : '?';
+          window.location.href = `${redirectUri}${sep}access_token=${encodeURIComponent(resp.access_token)}`;
+        }
+      },
+    });
+    client.requestAccessToken();
+  };
+
+  return (
+    <AuthShell
+      title="Continue with Google"
+      subtitle="Sign in securely to return to the RealVaastu app."
+      backTo="/login"
+    >
+      {error && (
+        <div role="alert" className="mb-4 p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      <p className="text-xs text-[#4B5563] mb-4">{status}</p>
+      <button
+        type="button"
+        onClick={startGoogleAuth}
+        className="w-full py-3.5 rounded-full bg-white hover:bg-[#FAF6EA] border border-[#E5DEC9] text-[#141916] font-bold text-sm shadow-xs flex items-center justify-center gap-2.5 cursor-pointer"
+      >
+        <GoogleIcon />
+        <span>Continue with Google</span>
+      </button>
+    </AuthShell>
+  );
+}

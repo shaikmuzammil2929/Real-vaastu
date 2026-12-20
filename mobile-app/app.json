@@ -2,6 +2,7 @@
   "expo": {
     "name": "RealVaastu",
     "slug": "real-vaastu",
+    "scheme": "realvaastu",
     "owner": "real-vastu",
     "version": "1.0.0",
     "orientation": "portrait",

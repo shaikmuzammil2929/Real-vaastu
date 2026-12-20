@@ -10,11 +10,38 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as WebBrowser from 'expo-web-browser';
+import Svg, { Path } from 'react-native-svg';
 import { ArrowLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../theme/theme';
 import { apiRequest } from '../services/api';
 import { useApp } from '../context/AppContext';
+
+WebBrowser.maybeCompleteAuthSession();
+
+function GoogleLogo() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24">
+      <Path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <Path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <Path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <Path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </Svg>
+  );
+}
 
 function AuthHeader({ title, subtitle }: { title: string; subtitle: string }) {
   const navigation = useNavigation<any>();
@@ -41,7 +68,7 @@ function AuthHeader({ title, subtitle }: { title: string; subtitle: string }) {
 
 export function LoginScreen() {
   const navigation = useNavigation<any>();
-  const { setAuthSession, refreshAll } = useApp();
+  const { setAuthSession } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,6 +91,36 @@ export function LoginScreen() {
       });
     } catch (err: any) {
       Alert.alert('Login Failed', err?.message || 'Invalid credentials.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleContinueWithGoogle = async () => {
+    setBusy(true);
+    try {
+      const redirectUri = 'realvaastu://auth';
+      const authUrl = `https://real-vaastu.vercel.app/google-mobile?redirect=${encodeURIComponent(redirectUri)}`;
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+
+      if (result.type === 'success' && result.url) {
+        const match = result.url.match(/[?&]access_token=([^&]+)/);
+        const accessToken = match ? decodeURIComponent(match[1]) : '';
+        if (!accessToken) {
+          throw new Error('Google sign-in did not return an access token.');
+        }
+        const res = await apiRequest<{ token: string; user: any }>('/api/auth/learner/google', {
+          method: 'POST',
+          body: { accessToken },
+        });
+        await setAuthSession(res.token, res.user);
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'MainTabs' }],
+        });
+      }
+    } catch (err: any) {
+      Alert.alert('Google Sign-In', err?.message || 'Unable to sign in with Google.');
     } finally {
       setBusy(false);
     }
@@ -97,6 +154,18 @@ export function LoginScreen() {
         <Pressable onPress={handleLogin} disabled={busy} style={styles.primaryBtn}>
           <Text style={styles.primaryBtnText}>{busy ? 'Logging in...' : 'Login'}</Text>
         </Pressable>
+
+        <View style={styles.dividerRow}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>OR</Text>
+          <View style={styles.dividerLine} />
+        </View>
+
+        <Pressable onPress={handleContinueWithGoogle} disabled={busy} style={styles.googleBtn}>
+          <GoogleLogo />
+          <Text style={styles.googleBtnText}>Continue with Google</Text>
+        </Pressable>
+
         <Pressable onPress={() => navigation.navigate('Register')} style={{ alignItems: 'center', marginTop: 12 }}>
           <Text style={styles.sub}>
             Don&apos;t have an account? <Text style={styles.link}>Create Account</Text>
@@ -109,7 +178,7 @@ export function LoginScreen() {
 
 export function RegisterScreen() {
   const navigation = useNavigation<any>();
-  const { setAuthSession, refreshAll } = useApp();
+  const { setAuthSession } = useApp();
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -191,7 +260,10 @@ export function RegisterScreen() {
 
 export function ForgotPasswordScreen() {
   const navigation = useNavigation<any>();
+  const [step, setStep] = useState<'email' | 'reset'>('email');
   const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   const handleSend = async () => {
@@ -202,10 +274,33 @@ export function ForgotPasswordScreen() {
         method: 'POST',
         body: { email: email.trim() },
       });
-      Alert.alert('Email Sent', `Password reset link sent to ${email.trim()}.`);
-      navigation.goBack();
+      Alert.alert(
+        'Reset Email Sent',
+        `A password reset link & 6-digit code were sent to ${email.trim()}.`
+      );
+      setStep('reset');
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Unable to send reset link.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (!otp.trim() || newPassword.length < 6) {
+      Alert.alert('Validation', 'Enter the 6-digit reset OTP and a new password (min 6 chars).');
+      return;
+    }
+    setBusy(true);
+    try {
+      await apiRequest('/api/auth/learner/reset-password', {
+        method: 'POST',
+        body: { email: email.trim(), otp: otp.trim(), newPassword },
+      });
+      Alert.alert('Password Updated', 'You can now log in with your new password.');
+      navigation.navigate('Login');
+    } catch (err: any) {
+      Alert.alert('Reset Error', err?.message || 'Invalid or expired reset code.');
     } finally {
       setBusy(false);
     }
@@ -215,13 +310,49 @@ export function ForgotPasswordScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container}>
         <AuthHeader
-          title="Forgot Password?"
-          subtitle="Enter your email address and we'll send you a link to reset your password."
+          title={step === 'email' ? 'Forgot Password?' : 'Set New Password'}
+          subtitle={
+            step === 'email'
+              ? "Enter your email address and we'll send you a reset link & OTP."
+              : `Enter the 6-digit code sent to ${email} and your new password.`
+          }
         />
-        <TextInput value={email} onChangeText={setEmail} placeholder="Email Address" keyboardType="email-address" autoCapitalize="none" style={styles.input} />
-        <Pressable onPress={handleSend} disabled={busy} style={styles.primaryBtn}>
-          <Text style={styles.primaryBtnText}>{busy ? 'Sending...' : 'Send Reset Link'}</Text>
-        </Pressable>
+        {step === 'email' ? (
+          <>
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Email Address"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              style={styles.input}
+            />
+            <Pressable onPress={handleSend} disabled={busy} style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>{busy ? 'Sending...' : 'Send Reset Link'}</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <TextInput
+              value={otp}
+              onChangeText={setOtp}
+              placeholder="6-digit Reset OTP"
+              keyboardType="number-pad"
+              maxLength={6}
+              style={styles.input}
+            />
+            <TextInput
+              value={newPassword}
+              onChangeText={setNewPassword}
+              placeholder="New Password (min 6 chars)"
+              secureTextEntry
+              style={styles.input}
+            />
+            <Pressable onPress={handleReset} disabled={busy} style={styles.primaryBtn}>
+              <Text style={styles.primaryBtnText}>{busy ? 'Updating...' : 'Reset Password'}</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -251,4 +382,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   primaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 6 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: COLORS.borderInput },
+  dividerText: { fontSize: 11.5, fontWeight: '700', color: COLORS.textMuted },
+  googleBtn: {
+    backgroundColor: COLORS.bgWhite,
+    borderWidth: 1,
+    borderColor: COLORS.borderInput,
+    borderRadius: 999,
+    paddingVertical: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  googleBtnText: { fontSize: 14, fontWeight: '800', color: COLORS.textPrimary },
 });

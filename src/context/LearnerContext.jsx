@@ -139,6 +139,7 @@ export function LearnerProvider({ children }) {
   }, []);
 
   const fetchLearnerState = useCallback(async () => {
+    if (!userId) return;
     try {
       const data = await apiFetch(`/api/learner/state?userId=${encodeURIComponent(userId)}`);
       setState((prev) => ({
@@ -179,8 +180,20 @@ export function LearnerProvider({ children }) {
       // Ignore
     }
     setLearnerToken('');
-    setUserId('u1');
-    setState((prev) => ({ ...prev, profile: DEFAULT_PROFILE }));
+    setUserId('');
+    setState({
+      enrolledCourseIds: [],
+      courseProgress: {},
+      purchasedBookIds: [],
+      bookmarkedPages: {},
+      readingProgress: {},
+      profile: {
+        ...DEFAULT_PROFILE,
+        name: 'Guest Learner',
+        initials: 'GL',
+        email: 'Sign in to access your account',
+      },
+    });
   }, []);
 
   useEffect(() => {

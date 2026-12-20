@@ -10,7 +10,7 @@ import { BookDetailPage } from './pages/BookDetailPage';
 import { BookReaderPage } from './pages/BookReaderPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ConsultationPage } from './pages/ConsultationPage';
-import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPages';
+import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, GoogleMobileBridgePage } from './pages/AuthPages';
 import { AdminPortal } from '../admin-ui/AdminPortal';
 
 export function App() {
@@ -30,6 +30,7 @@ export function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/google-mobile" element={<GoogleMobileBridgePage />} />
 
         {/* Preserve existing /user and /admin routes */}
         <Route path="/user" element={<Navigate to="/" replace />} />

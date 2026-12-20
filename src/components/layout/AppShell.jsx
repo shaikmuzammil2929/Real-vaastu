@@ -59,6 +59,8 @@ export function AppShell({
     checkoutItem,
     closeCheckout,
     completePurchase,
+    isAuthenticated,
+    logoutLearner,
   } = useLearner();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -381,14 +383,29 @@ export function AppShell({
                     </NavLink>
                   );
                 })}
-                <Link
-                  to="/login"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#115B2E] hover:bg-[#EFE7D4]/70 transition-colors"
-                >
-                  <User className="w-4 h-4" />
-                  <span>Login / Account</span>
-                </Link>
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logoutLearner();
+                      setDrawerOpen(false);
+                      navigate('/login');
+                    }}
+                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Sign Out</span>
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#115B2E] hover:bg-[#EFE7D4]/70 transition-colors"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Login / Account</span>
+                  </Link>
+                )}
               </nav>
             </div>
 
