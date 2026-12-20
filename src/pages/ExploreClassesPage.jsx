@@ -3,8 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   X,
-  ArrowRight,
+  ShoppingCart,
   MonitorPlay,
+  CheckCircle2,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { CategoryIconGrid } from '../components/ui/CategoryIconGrid';
@@ -14,7 +15,7 @@ import { useLearner } from '../context/LearnerContext';
 export function ExploreClassesPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { courses } = useLearner();
+  const { courses, enrolledCourseIds, openCheckout } = useLearner();
   const [category, setCategory] = useState(() => searchParams.get('category') || 'All');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputId = useId();
@@ -183,14 +184,31 @@ export function ExploreClassesPage() {
                     </div>
                   </div>
 
-                  <Link
-                    to={`/classes/${course.id}`}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={`View ${course.title}`}
-                    className="w-10 h-10 rounded-full bg-[#115B2E] group-hover:bg-[#0D4A25] text-white flex items-center justify-center shrink-0 shadow-[0_3px_8px_rgba(17,91,46,0.28)] transition-transform group-hover:translate-x-0.5"
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (enrolledCourseIds.includes(course.id)) {
+                        navigate('/my-classes');
+                      } else {
+                        openCheckout({ ...course, itemType: 'course' }, () => navigate('/my-classes'));
+                      }
+                    }}
+                    aria-label={enrolledCourseIds.includes(course.id) ? `Open ${course.title}` : `Buy ${course.title}`}
+                    className="px-4 py-2 rounded-full bg-[#115B2E] hover:bg-[#0D4A25] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 shadow-[0_3px_8px_rgba(17,91,46,0.28)] transition-colors cursor-pointer"
                   >
-                    <ArrowRight className="w-[18px] h-[18px] stroke-[2.4]" />
-                  </Link>
+                    {enrolledCourseIds.includes(course.id) ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Joined</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        <span>Buy</span>
+                      </>
+                    )}
+                  </button>
                 </article>
               ))}
             </div>

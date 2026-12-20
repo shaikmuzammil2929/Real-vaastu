@@ -1,6 +1,6 @@
 import React, { useState, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Bookmark, Star, ArrowRight, X, MonitorPlay } from 'lucide-react';
+import { Search, Bookmark, Star, ArrowRight, X, MonitorPlay, ShoppingCart } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { CategoryIconGrid } from '../components/ui/CategoryIconGrid';
 import { EXPLORE_CATEGORIES } from '../data/categoriesAndConsultants';
@@ -72,10 +72,11 @@ function BookListCard({ book, isPurchased, isSaved, onToggleSave, onAction, onOp
               e.stopPropagation();
               onAction();
             }}
-            aria-label={isPurchased ? `Open ${book.title}` : `Buy ${book.title}`}
-            className="w-10 h-10 rounded-full bg-[#115B2E] hover:bg-[#0D4A25] text-white flex items-center justify-center shrink-0 shadow-[0_3px_8px_rgba(17,91,46,0.28)] cursor-pointer"
+            aria-label={isPurchased ? `Read ${book.title}` : `Buy ${book.title}`}
+            className="px-4 py-2 rounded-full bg-[#115B2E] hover:bg-[#0D4A25] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 shadow-[0_3px_8px_rgba(17,91,46,0.28)] cursor-pointer"
           >
-            <ArrowRight className="w-4 h-4 stroke-[2.4]" />
+            <ShoppingCart className="w-3.5 h-3.5" />
+            <span>Buy</span>
           </button>
         </div>
       </div>

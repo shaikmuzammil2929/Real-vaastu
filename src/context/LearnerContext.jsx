@@ -7,6 +7,7 @@ const LearnerContext = createContext(null);
 const LEARNER_TOKEN_KEY = 'rv_learner_token';
 const LEARNER_USER_ID_KEY = 'rv_learner_user_id';
 const CONSULTANTS_KEY = 'rv_consultants_v1';
+const CART_KEY = 'rv_cart_v1';
 
 const DEFAULT_PROFILE = {
   name: 'Rajesh Kumar',
@@ -95,6 +96,58 @@ export function LearnerProvider({ children }) {
 
   const [checkoutItem, setCheckoutItem] = useState(null);
   const [checkoutCallback, setCheckoutCallback] = useState(null);
+  const [cartItems, setCartItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CART_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [cartItems]);
+
+  const addToCart = useCallback((item, itemType) => {
+    if (!item?.id) return;
+    const resolvedType = itemType || item.itemType || (item.sessions ? 'course' : 'book');
+    setCartItems((prev) => {
+      if (prev.some((c) => c.id === item.id && c.itemType === resolvedType)) return prev;
+      return [
+        ...prev,
+        {
+          id: item.id,
+          itemType: resolvedType,
+          title: item.title,
+          price: Number(item.price || 0),
+          image: item.image || item.cover || '',
+          subtitle: item.sessions ? `${item.sessions} • ${item.type || 'Live Classes'}` : `By ${item.author || 'RealVaastu'}`,
+        },
+      ];
+    });
+  }, []);
+
+  const removeFromCart = useCallback((id, itemType) => {
+    setCartItems((prev) =>
+      prev.filter((c) => !(c.id === id && (!itemType || c.itemType === itemType)))
+    );
+  }, []);
+
+  const clearCart = useCallback(() => setCartItems([]), []);
+
+  const isInCart = useCallback(
+    (id, itemType) => cartItems.some((c) => c.id === id && (!itemType || c.itemType === itemType)),
+    [cartItems]
+  );
   const [notifications, setNotifications] = useState([
     {
       id: 'n1',
@@ -253,6 +306,7 @@ export function LearnerProvider({ children }) {
       }
       await fetchLearnerState();
       await fetchCatalog();
+      setCartItems((prev) => prev.filter((c) => c.id !== item.id));
       if (checkoutCallback) {
         checkoutCallback(item);
       }
@@ -348,6 +402,11 @@ export function LearnerProvider({ children }) {
     addConsultant,
     updateConsultant,
     deleteConsultant,
+    cartItems,
+    addToCart,
+    removeFromCart,
+    clearCart,
+    isInCart,
   };
 
   return <LearnerContext.Provider value={value}>{children}</LearnerContext.Provider>;

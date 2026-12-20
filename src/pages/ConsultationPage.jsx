@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Video,
   Phone,
@@ -270,13 +271,15 @@ export function ConsultationPage() {
       </div>
 
       {/* ================= CONSULTANT PROFILE & SCHEDULE MODAL ================= */}
-      {selectedConsultant && (
+      {selectedConsultant &&
+        typeof document !== 'undefined' &&
+        createPortal(
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[70] bg-slate-950/55 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="bg-[#FDF9EC] w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[#EAE2D3] shadow-2xl p-5 sm:p-6 space-y-5">
+          <div className="bg-[#FDF9EC] w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[#EAE2D3] shadow-2xl p-5 pb-7 sm:p-6 space-y-5">
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3.5">
@@ -480,7 +483,8 @@ export function ConsultationPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </AppShell>
   );
