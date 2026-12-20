@@ -47,6 +47,7 @@ export function AppShell({
   title,
   backTo,
   mobileHeaderVariant = 'green',
+  mobileHeaderTone = 'dark',
   showMobileBell = true,
   mobileRightActions,
   hideBottomNav = false,
@@ -301,19 +302,27 @@ export function AppShell({
           </div>
         </header>
       ) : (
-        <header className="md:hidden sticky top-0 z-40 bg-[#0E4B28] text-white px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] flex items-center justify-between shadow-xs">
+        <header
+          className={`md:hidden sticky top-0 z-40 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] flex items-center justify-between shadow-xs ${
+            mobileHeaderTone === 'light'
+              ? 'bg-[#FDF9EC]/95 backdrop-blur-md text-[#141916] border-b border-[#EAE1CC]'
+              : 'bg-[#0E4B28] text-white'
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             {backTo && (
               <button
                 type="button"
                 onClick={() => navigate(backTo)}
                 aria-label="Go back"
-                className="p-1 -ml-1 rounded-lg text-white/95 hover:bg-white/10 cursor-pointer shrink-0"
+                className={`p-1 -ml-1 rounded-lg cursor-pointer shrink-0 ${
+                  mobileHeaderTone === 'light' ? 'text-[#141916] hover:bg-black/5' : 'text-white/95 hover:bg-white/10'
+                }`}
               >
                 <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
               </button>
             )}
-            <h1 className="text-base font-semibold tracking-tight truncate">{title}</h1>
+            <h1 className="text-base font-extrabold tracking-tight truncate">{title}</h1>
           </div>
 
           <div className="flex items-center gap-2 shrink-0 relative">
@@ -322,11 +331,17 @@ export function AppShell({
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="Cart"
-              className="relative p-1.5 rounded-full text-white/95 hover:bg-white/10 cursor-pointer"
+              className={`relative p-1.5 rounded-full cursor-pointer ${
+                mobileHeaderTone === 'light' ? 'text-[#141916] hover:bg-black/5' : 'text-white/95 hover:bg-white/10'
+              }`}
             >
               <ShoppingCart className="w-[18px] h-[18px] stroke-[2]" />
               {cartItems.length > 0 && (
-                <span className="absolute top-0 right-0 min-w-[16px] h-[16px] px-1 bg-[#E1221C] text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-1 ring-[#0E4B28]">
+                <span
+                  className={`absolute top-0 right-0 min-w-[16px] h-[16px] px-1 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-1 ${
+                    mobileHeaderTone === 'light' ? 'bg-[#115B2E] ring-[#FDF9EC]' : 'bg-[#E1221C] ring-[#0E4B28]'
+                  }`}
+                >
                   {cartItems.length}
                 </span>
               )}
@@ -629,21 +644,13 @@ export function AppShell({
                     <button
                       type="button"
                       onClick={() => {
-                        const first = cartItems[0];
-                        if (!first) return;
-                        const fullItem =
-                          first.itemType === 'course'
-                            ? courses.find((c) => c.id === first.id) || first
-                            : books.find((b) => b.id === first.id) || first;
                         setCartOpen(false);
-                        openCheckout({ ...fullItem, itemType: first.itemType }, () => {
-                          navigate(first.itemType === 'course' ? '/my-classes' : `/reader/${first.id}`);
-                        });
+                        navigate('/checkout');
                       }}
                       className="flex-1 py-2.5 rounded-full bg-[#115B2E] hover:bg-[#0D4A25] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Zap className="w-3.5 h-3.5" />
-                      <span>Checkout with Razorpay</span>
+                      <span>Proceed to Checkout</span>
                     </button>
                   </div>
                 </div>

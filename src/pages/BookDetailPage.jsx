@@ -70,12 +70,13 @@ export function BookDetailPage() {
       title="Book Details"
       backTo="/books"
       hideBottomNav
+      mobileHeaderTone="light"
       mobileRightActions={
         <button
           type="button"
           onClick={() => setWishlisted((w) => !w)}
           aria-label="Wishlist book"
-          className="p-1.5 rounded-full text-white/95 hover:bg-white/10 cursor-pointer"
+          className="p-1.5 rounded-full text-[#141916] hover:bg-black/5 cursor-pointer"
         >
           <Heart className={`w-[18px] h-[18px] ${wishlisted ? 'fill-red-400 text-red-400' : ''}`} />
         </button>
@@ -127,7 +128,7 @@ export function BookDetailPage() {
             <div className="grid grid-cols-3 gap-1.5 sm:gap-3 pt-1">
               <div className="bg-white rounded-xl border border-[#EAE2D3] py-2 px-1.5 text-center shadow-2xs">
                 <BookOpen className="w-4 h-4 text-[#115B2E] mx-auto mb-0.5" />
-                <div className="text-[10.5px] sm:text-xs font-bold text-[#141916]">Digital</div>
+                <div className="text-[10.5px] sm:text-xs font-bold text-[#141916]">Paperback</div>
               </div>
               <div className="bg-white rounded-xl border border-[#EAE2D3] py-2 px-1.5 text-center shadow-2xs">
                 <Layers className="w-4 h-4 text-[#115B2E] mx-auto mb-0.5" />

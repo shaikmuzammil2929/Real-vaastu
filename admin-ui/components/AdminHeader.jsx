@@ -50,7 +50,13 @@ const TAB_META = {
     title: 'Books Management',
     subtitle: 'Create, upload and manage your books, prices and details',
     icon: BookOpen,
-    iconBg: 'bg-blue-600 text-white',
+    iconBg: 'bg-[#115B2E] text-white',
+  },
+  'upload-book': {
+    title: 'Add / Upload Book',
+    subtitle: 'Upload cover image, PDF book, pricing & publish settings',
+    icon: BookOpen,
+    iconBg: 'bg-[#115B2E] text-white',
   },
   users: {
     title: 'Users Management',

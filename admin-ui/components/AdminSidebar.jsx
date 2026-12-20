@@ -25,6 +25,7 @@ export const ADMIN_NAV_ITEMS = [
   { id: 'scheduled-classes', label: 'Class Requests', shortLabel: 'Schedule', icon: Calendar, path: '/admin/scheduled-classes', group: 'classes' },
   { id: 'recordings', label: 'Class Recordings', shortLabel: 'Videos', icon: PlaySquare, path: '/admin/recordings' },
   { id: 'books', label: 'Books', shortLabel: 'Books', icon: BookOpen, path: '/admin/books' },
+  { id: 'upload-book', label: 'Upload Book', shortLabel: 'Upload', icon: BookOpen, path: '/admin/upload-book' },
   { id: 'users', label: 'Users', shortLabel: 'Users', icon: Users, path: '/admin/users' },
   { id: 'categories', label: 'Content / Categories', shortLabel: 'Content', icon: Layers, path: '/admin/categories' },
   { id: 'consultants', label: 'Consultations', shortLabel: 'Consults', icon: Headphones, path: '/admin/consultants' },

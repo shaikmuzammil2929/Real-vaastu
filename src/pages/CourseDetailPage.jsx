@@ -57,7 +57,7 @@ export function CourseDetailPage() {
   };
 
   return (
-    <AppShell title="Course Details" backTo="/classes" hideBottomNav>
+    <AppShell title="Course Details" backTo="/classes" hideBottomNav mobileHeaderTone="light">
       <div className="max-w-6xl mx-auto px-0 sm:px-6 md:py-7 pb-28 lg:pb-10 space-y-5">
         {/* Desktop Back Link */}
         <div className="hidden md:flex items-center justify-between">

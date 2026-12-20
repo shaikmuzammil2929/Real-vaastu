@@ -17,6 +17,7 @@ import { SettingsPage } from './components/SettingsPage';
 import { CourseManagementForm } from './components/CourseManagementModal';
 import { CreateClassPage } from './components/CreateClassPage';
 import { BookManagementForm } from './components/BookManagementModal';
+import { UploadBookPage } from './components/UploadBookPage';
 import { TransactionsTable } from './components/TransactionsTable';
 import { apiFetch, getAdminToken, setAdminToken, subscribeCatalogEvents } from '../src/lib/api';
 import {
@@ -208,6 +209,9 @@ export function AdminPortal() {
     setShowBookModal(false);
     setEditingBook(null);
     await loadAdminData();
+    if (activeTab === 'upload-book') {
+      navigateToSection('books');
+    }
   };
 
   if (!authChecked) {
@@ -667,6 +671,14 @@ export function AdminPortal() {
               />
             )}
 
+            {/* ================= 6D. UPLOAD BOOK ================= */}
+            {activeTab === 'upload-book' && (
+              <UploadBookPage
+                onSave={handleSaveBook}
+                onCancel={() => navigateToSection('books')}
+              />
+            )}
+
             {/* ================= 7. REPORTS & ANALYTICS ================= */}
             {activeTab === 'reports' && (
               <div className="space-y-5">
@@ -761,7 +773,7 @@ export function AdminPortal() {
       </div>
 
       {/* ================= MOBILE BOTTOM NAVIGATION BAR ================= */}
-      {activeTab !== 'create-class' && (
+      {activeTab !== 'create-class' && activeTab !== 'upload-book' && (
       <nav
         aria-label="Mobile admin navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] flex items-center justify-around shadow-[0_-4px_16px_rgba(15,23,42,0.06)]"

@@ -13,6 +13,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ConsultationPage } from './pages/ConsultationPage';
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, GoogleMobileBridgePage } from './pages/AuthPages';
 import { RazorpayMobileBridge } from './pages/RazorpayMobileBridge';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { AdminPortal } from '../admin-ui/AdminPortal';
 
 function GlobalCheckoutModal() {
@@ -48,6 +49,7 @@ export function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/google-mobile" element={<GoogleMobileBridgePage />} />
         <Route path="/razorpay-mobile" element={<RazorpayMobileBridge />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
 
         {/* Preserve existing /user and /admin routes */}
         <Route path="/user" element={<Navigate to="/" replace />} />
