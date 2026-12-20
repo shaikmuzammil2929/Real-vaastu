@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage';
 import { ExploreClassesPage } from './pages/ExploreClassesPage';
 import { CourseDetailPage } from './pages/CourseDetailPage';
 import { MyClassesPage } from './pages/MyClassesPage';
+import { MyClassSessionsPage } from './pages/MyClassSessionsPage';
 import { BookStorePage } from './pages/BookStorePage';
 import { BookDetailPage } from './pages/BookDetailPage';
 import { BookReaderPage } from './pages/BookReaderPage';
@@ -38,6 +39,7 @@ export function App() {
         <Route path="/classes" element={<ExploreClassesPage />} />
         <Route path="/classes/:courseId" element={<CourseDetailPage />} />
         <Route path="/my-classes" element={<MyClassesPage />} />
+        <Route path="/my-classes/:courseId" element={<MyClassSessionsPage />} />
         <Route path="/books" element={<BookStorePage />} />
         <Route path="/books/:bookId" element={<BookDetailPage />} />
         <Route path="/reader/:bookId" element={<BookReaderPage />} />
