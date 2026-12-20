@@ -352,25 +352,6 @@ export function ConsultationPage() {
                     <Calendar className="w-4 h-4" />
                     <span>Schedule Consultation</span>
                   </button>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <a
-                      href={`https://wa.me/${String(selectedConsultant.whatsappNumber || '+919845012345').replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${selectedConsultant.name}, I would like to book a RealVaastu consultation.`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="py-2.5 px-3 rounded-full bg-[#25D366] hover:bg-[#1EB954] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      <span>WhatsApp Contact</span>
-                    </a>
-                    <a
-                      href={`tel:${selectedConsultant.callNumber || '+919845012345'}`}
-                      className="py-2.5 px-3 rounded-full bg-white hover:bg-[#FAF5E8] border border-[#E5DEC9] text-[#141916] font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
-                    >
-                      <Phone className="w-4 h-4 text-[#115B2E]" />
-                      <span>Direct Call</span>
-                    </a>
-                  </div>
                 </div>
               </>
             ) : bookingConfirmed ? (
@@ -378,29 +359,36 @@ export function ConsultationPage() {
                 <div className="w-14 h-14 rounded-full bg-emerald-100 text-[#115B2E] flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h4 className="text-lg font-extrabold text-[#141916]">Consultation Slot Selected!</h4>
+                <h4 className="text-lg font-extrabold text-[#141916]">Consultation Booked!</h4>
                 <p className="text-xs text-[#4B5563]">
                   <strong>{selectedOption}</strong> with <strong>{selectedConsultant.name}</strong> on{' '}
                   <strong>{selectedDate}</strong> at <strong>{selectedSlot}</strong>.
                 </p>
                 <div className="grid grid-cols-2 gap-2 pt-2">
                   <a
-                    href={`https://wa.me/${String(selectedConsultant.whatsappNumber || '+919845012345').replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${selectedConsultant.name}, I selected a ${selectedOption} slot on ${selectedDate} at ${selectedSlot}.`)}`}
+                    href={`https://wa.me/${String(selectedConsultant.whatsappNumber || '+919845012345').replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${selectedConsultant.name}, I booked a ${selectedOption} slot on ${selectedDate} at ${selectedSlot}.`)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="py-2.5 rounded-full bg-[#25D366] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                    className="py-2.5 px-3 rounded-full bg-[#25D366] hover:bg-[#1EB954] text-white text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>Confirm on WhatsApp</span>
+                    <span>WhatsApp Contact</span>
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedConsultant(null)}
-                    className="py-2.5 rounded-full border border-[#E5DEC9] bg-white text-xs font-bold text-[#141916] cursor-pointer"
+                  <a
+                    href={`tel:${selectedConsultant.callNumber || '+919845012345'}`}
+                    className="py-2.5 px-3 rounded-full border border-[#E5DEC9] bg-white hover:bg-[#FAF5E8] text-xs font-bold text-[#141916] flex items-center justify-center gap-1.5"
                   >
-                    Done
-                  </button>
+                    <Phone className="w-4 h-4 text-[#115B2E]" />
+                    <span>Direct Call</span>
+                  </a>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedConsultant(null)}
+                  className="w-full py-2.5 rounded-full border border-[#E5DEC9] bg-white text-xs font-bold text-[#141916] cursor-pointer"
+                >
+                  Done
+                </button>
               </div>
             ) : (
               <div className="bg-white rounded-2xl border border-[#EAE2D3] p-4 space-y-4 text-xs">
