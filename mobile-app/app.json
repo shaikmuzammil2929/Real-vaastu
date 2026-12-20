@@ -37,7 +37,8 @@
           "icon": "./assets/icon.png",
           "color": "#115B2E"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "apiUrl": "https://real-vaastu.vercel.app",
