@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "RealVaastu",
+    "slug": "real-vaastu",
+    "owner": "real-vastu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FDF9EC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.realvaastu.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#115B2E"
+      },
+      "package": "com.realvaastu.app",
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#115B2E"
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "http://16.113.78.21",
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}

@@ -202,6 +202,49 @@ function createSchema() {
       email TEXT NOT NULL,
       expires_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS push_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      expo_push_token TEXT UNIQUE NOT NULL,
+      platform TEXT DEFAULT 'android',
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      screen TEXT DEFAULT 'Home',
+      params_json TEXT DEFAULT '{}',
+      is_read INTEGER DEFAULT 0,
+      delivery_status TEXT DEFAULT 'delivered',
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS consultants (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      designation TEXT DEFAULT '',
+      category TEXT DEFAULT 'Vaastu',
+      experience TEXT DEFAULT '',
+      qualifications TEXT DEFAULT '',
+      specializations_json TEXT DEFAULT '[]',
+      biography TEXT DEFAULT '',
+      consultation_description TEXT DEFAULT '',
+      options_json TEXT DEFAULT '["Video Consultation","Audio Consultation","Chat Consultation"]',
+      price_per_hour REAL DEFAULT 1500,
+      rating REAL DEFAULT 4.9,
+      reviews_count INTEGER DEFAULT 120,
+      bookings_count INTEGER DEFAULT 0,
+      whatsapp_number TEXT DEFAULT '',
+      call_number TEXT DEFAULT '',
+      image TEXT DEFAULT '',
+      active INTEGER DEFAULT 1,
+      online INTEGER DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
   `);
 
   try {
@@ -512,6 +555,41 @@ async function seedIfEmpty() {
     };
     for (const [k, v] of Object.entries(defaults)) {
       runSql('INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)', [k, String(v)], false);
+    }
+  }
+
+  const notifCount = queryOne('SELECT COUNT(*) as cnt FROM notifications');
+  if (!notifCount || notifCount.cnt === 0) {
+    runSql(
+      `INSERT INTO notifications (id, user_id, title, body, screen, params_json, is_read, delivery_status)
+       VALUES (?, ?, ?, ?, ?, ?, 0, 'delivered')`,
+      ['n1', 'u1', 'Live Class Starting Today', 'Vasthu Shastra Foundation • Session 4 begins at 7:00 PM.', 'MyLearning', '{}'],
+      false
+    );
+    runSql(
+      `INSERT INTO notifications (id, user_id, title, body, screen, params_json, is_read, delivery_status)
+       VALUES (?, ?, ?, ?, ?, ?, 1, 'delivered')`,
+      ['n2', 'u1', 'Book Unlocked', 'Vasthu Shastra Essentials is ready in your In-App Reader.', 'BookReader', '{"bookId":"b1"}'],
+      false
+    );
+  }
+
+  const consultantCount = queryOne('SELECT COUNT(*) as cnt FROM consultants');
+  if (!consultantCount || consultantCount.cnt === 0) {
+    const seedConsultants = [
+      ['con-1', 'Muzammil', 'Senior Vaastu & Astrology Consultant', 'Vaastu', '15+ Years Experience', 'Certified Vaastu & Jyotish Acharya', '["Residential Vaastu","Commercial Layouts","Vedic Astrology","Energy Balancing"]', 'Muzammil provides personalized Vaastu and Vedic Astrology consultations for homes, offices, and personal life guidance with practical non-demolition remedies.', '1-on-1 video, audio, or chat consultation covering floor plan audits, birth chart analysis, and actionable remedies.', 1500, 4.9, 1240, 56, '+919845012345', '+919845012345', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80'],
+      ['con-2', 'Dr. S. Raman', 'Astrologer & Vaastu Expert', 'Astrology', '25+ Years Experience', 'Ph.D. (Astrology)', '["Vedic Birth Charts","Traditional Vaastu","Muhurta Selection"]', 'Vasthu Master and Traditional Architect guiding families and businesses toward spatial harmony.', 'Comprehensive architectural Vaastu review and predictive Jyotish consultation.', 1500, 4.9, 1240, 56, '+919845012345', '+919845012345', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=240&auto=format&fit=crop&q=80'],
+      ['con-3', 'Acharya Kavitha', 'Vaastu Consultant', 'Vaastu', '15+ Years Experience', 'M.Sc. (Vaastu Science)', '["Home Vaastu","Kitchen & Pooja Orientation","Non-Structural Remedies"]', 'Specializes in residential floor plan alignment and peaceful home energy corrections.', 'Detailed home & apartment Vaastu audit with practical placement guidance.', 1200, 4.8, 860, 42, '+919741289012', '+919741289012', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&auto=format&fit=crop&q=80'],
+      ['con-4', 'Rohit Varma', 'Numerology Expert', 'Numerology', '10+ Years Experience', 'Certified Numerologist', '["Name Numerology","Business Naming","Life Path Analysis"]', 'Helps individuals and founders align names, dates, and numbers for clarity and growth.', 'Personalized numerology chart reading and name correction session.', 800, 4.8, 530, 36, '+919988034567', '+919988034567', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&auto=format&fit=crop&q=80'],
+      ['con-5', 'Dr. Meera Iyer', 'Energy & Spiritual Healer', 'Spirituality', '12+ Years Experience', 'Reiki & Energy Healing', '["Chakra Balancing","Space Clearing","Guided Meditation"]', 'Guides learners in mindfulness, subtle energy healing, and peaceful living.', 'Calming 1-on-1 energy healing and meditation guidance session.', 1000, 4.9, 720, 28, '+919448067890', '+919448067890', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=240&auto=format&fit=crop&q=80'],
+    ];
+    for (const row of seedConsultants) {
+      runSql(
+        `INSERT INTO consultants (id, name, designation, category, experience, qualifications, specializations_json, biography, consultation_description, price_per_hour, rating, reviews_count, bookings_count, whatsapp_number, call_number, image, active, online)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+        row,
+        false
+      );
     }
   }
 }

@@ -1,0 +1,33 @@
+export const COLORS = {
+  bgParchment: '#FDF9EC',
+  bgCream: '#FAF5E8',
+  bgWhite: '#FFFFFF',
+  forestGreen: '#115B2E',
+  forestDark: '#0A5828',
+  forestDeep: '#143622',
+  gold: '#CC9429',
+  goldDark: '#A4680E',
+  goldBright: '#FDE047',
+  border: '#EAE2D3',
+  borderInput: '#E5DEC9',
+  textPrimary: '#141916',
+  textSecondary: '#4B5563',
+  textMuted: '#6B7280',
+  danger: '#DC2626',
+  whatsapp: '#25D366',
+};
+
+export const CATEGORIES = [
+  { id: 'all', label: 'All', filterKey: 'All', color: '#115B2E' },
+  { id: 'astrology', label: 'Astrology', filterKey: 'Astrology', color: '#7E22CE' },
+  { id: 'vaastu', label: 'Vaastu', filterKey: 'Vasthu', color: '#F59E0B' },
+  { id: 'books', label: 'Books', filterKey: 'Books', color: '#2563EB' },
+  { id: 'numerology', label: 'Numerology', filterKey: 'Numerology', color: '#3730A3' },
+  { id: 'fengshui', label: 'Feng Shui', filterKey: 'Feng Shui', color: '#16A34A' },
+  { id: 'vastutips', label: 'Vastu Tips', filterKey: 'Vastu Tips', color: '#F59E0B' },
+  { id: 'remedies', label: 'Remedies', filterKey: 'Remedies', color: '#047857' },
+  { id: 'spirituality', label: 'Spirituality', filterKey: 'Spirituality', color: '#EC4899' },
+  { id: 'meditation', label: 'Meditation', filterKey: 'Meditation', color: '#7C3AED' },
+  { id: 'healing', label: 'Energy Healing', filterKey: 'Energy Healing', color: '#0EA5E9' },
+  { id: 'career', label: 'Career & Finance', filterKey: 'Career & Finance', color: '#059669' },
+];

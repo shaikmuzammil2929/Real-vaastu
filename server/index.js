@@ -32,6 +32,10 @@ import {
   sendPasswordResetEmail,
   checkMailerHealth,
 } from './services/mailer.js';
+import {
+  isValidExpoPushToken,
+  sendExpoPushMessages,
+} from './services/pushNotifications.js';
 import { signToken, requireAuth, requireAdmin } from './middleware/auth.js';
 
 const PORT = Number(process.env.PORT) || 5000;
@@ -1499,6 +1503,188 @@ app.get('/api/admin/settings', requireAdmin, (_req, res) => {
   const settings = {};
   for (const r of rows) settings[r.key] = r.value;
   res.json({ settings });
+});
+
+// ================= NOTIFICATIONS & EXPO PUSH =================
+
+app.get('/api/notifications', (req, res) => {
+  const userId = String(req.query.userId || DEFAULT_LEARNER_ID);
+  const rows = queryAll(
+    'SELECT * FROM notifications WHERE user_id = ? OR user_id = ? ORDER BY created_at DESC LIMIT 50',
+    [userId, 'all']
+  );
+  const notifications = rows.map((r) => {
+    let params = {};
+    try {
+      params = JSON.parse(r.params_json || '{}');
+    } catch {
+      params = {};
+    }
+    return {
+      id: r.id,
+      userId: r.user_id,
+      title: r.title,
+      body: r.body,
+      screen: r.screen || 'Home',
+      params,
+      unread: !r.is_read,
+      deliveryStatus: r.delivery_status,
+      createdAt: r.created_at,
+    };
+  });
+  res.json({
+    notifications,
+    unreadCount: notifications.filter((n) => n.unread).length,
+  });
+});
+
+app.put('/api/notifications/:id/read', (req, res) => {
+  runSql('UPDATE notifications SET is_read = 1 WHERE id = ?', [req.params.id]);
+  res.json({ success: true });
+});
+
+app.put('/api/notifications/read-all', (req, res) => {
+  const userId = String(req.body?.userId || req.query.userId || DEFAULT_LEARNER_ID);
+  runSql('UPDATE notifications SET is_read = 1 WHERE user_id = ? OR user_id = ?', [userId, 'all']);
+  res.json({ success: true });
+});
+
+app.post('/api/notifications/push-token', (req, res) => {
+  const { userId = DEFAULT_LEARNER_ID, expoPushToken, platform = 'android' } = req.body || {};
+  if (!isValidExpoPushToken(expoPushToken)) {
+    return res.status(400).json({ error: 'Valid ExpoPushToken is required.' });
+  }
+  const id = `pt-${crypto.randomUUID().slice(0, 8)}`;
+  runSql(
+    `INSERT OR REPLACE INTO push_tokens (id, user_id, expo_push_token, platform, updated_at)
+     VALUES (COALESCE((SELECT id FROM push_tokens WHERE expo_push_token = ?), ?), ?, ?, ?, datetime('now'))`,
+    [expoPushToken.trim(), id, String(userId), expoPushToken.trim(), String(platform)]
+  );
+  return res.json({ success: true });
+});
+
+app.get('/api/admin/notifications', requireAdmin, (_req, res) => {
+  const rows = queryAll('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 100');
+  res.json({ notifications: rows });
+});
+
+app.post('/api/admin/notifications/send', requireAdmin, async (req, res) => {
+  try {
+    const {
+      targetType = 'all', // 'all' | 'user' | 'category'
+      targetUserId = '',
+      title,
+      body,
+      screen = 'Home',
+      params = {},
+    } = req.body || {};
+
+    if (!title || !body) {
+      return res.status(400).json({ error: 'Notification title and message are required.' });
+    }
+
+    let targetUsers = [];
+    if (targetType === 'user' && targetUserId) {
+      targetUsers = queryAll('SELECT id FROM users WHERE id = ?', [String(targetUserId)]);
+    } else if (targetType === 'category') {
+      targetUsers = queryAll(
+        'SELECT DISTINCT u.id FROM users u JOIN enrollments e ON e.user_id = u.id'
+      );
+    } else {
+      targetUsers = queryAll("SELECT id FROM users WHERE role = 'learner'");
+    }
+
+    const userIds = targetUsers.map((u) => u.id);
+    for (const uid of userIds) {
+      runSql(
+        `INSERT INTO notifications (id, user_id, title, body, screen, params_json, is_read, delivery_status)
+         VALUES (?, ?, ?, ?, ?, ?, 0, 'sent')`,
+        [crypto.randomUUID(), uid, String(title).trim(), String(body).trim(), String(screen), JSON.stringify(params)],
+        false
+      );
+    }
+    persistDb();
+
+    // Fetch Expo push tokens for matching users
+    const tokenRows =
+      userIds.length > 0
+        ? queryAll(
+            `SELECT expo_push_token FROM push_tokens WHERE user_id IN (${userIds.map(() => '?').join(',')})`,
+            userIds
+          )
+        : [];
+
+    const pushMessages = tokenRows.map((t) => ({
+      to: t.expo_push_token,
+      sound: 'default',
+      title: String(title).trim(),
+      body: String(body).trim(),
+      data: { screen, params },
+      channelId: 'default',
+    }));
+
+    const pushResult = await sendExpoPushMessages(pushMessages);
+
+    if (pushResult.invalidTokens.length > 0) {
+      for (const bad of pushResult.invalidTokens) {
+        runSql('DELETE FROM push_tokens WHERE expo_push_token = ?', [bad], false);
+      }
+      persistDb();
+    }
+
+    return res.status(201).json({
+      success: true,
+      inAppCount: userIds.length,
+      pushSent: pushResult.sent,
+      pushFailed: pushResult.failed,
+    });
+  } catch (err) {
+    console.error('Admin notification send error:', err);
+    return res.status(500).json({ error: 'Failed to send notification.' });
+  }
+});
+
+// ================= CONSULTANTS =================
+
+function formatConsultant(row) {
+  let specializations = [];
+  let options = ['Video Consultation', 'Audio Consultation', 'Chat Consultation'];
+  try {
+    specializations = JSON.parse(row.specializations_json || '[]');
+  } catch {
+    specializations = [];
+  }
+  try {
+    options = JSON.parse(row.options_json || '[]');
+  } catch {
+    options = ['Video Consultation', 'Audio Consultation', 'Chat Consultation'];
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    designation: row.designation,
+    category: row.category,
+    experience: row.experience,
+    qualifications: row.qualifications,
+    specializations,
+    biography: row.biography,
+    consultationDescription: row.consultation_description,
+    options,
+    pricePerHour: Number(row.price_per_hour),
+    rating: Number(row.rating),
+    reviewsCount: Number(row.reviews_count),
+    bookingsCount: Number(row.bookings_count),
+    whatsappNumber: row.whatsapp_number,
+    callNumber: row.call_number,
+    image: row.image,
+    active: Boolean(row.active),
+    online: Boolean(row.online),
+  };
+}
+
+app.get('/api/consultants', (_req, res) => {
+  const rows = queryAll('SELECT * FROM consultants WHERE active = 1 ORDER BY created_at ASC');
+  res.json({ consultants: rows.map(formatConsultant) });
 });
 
 app.put('/api/admin/settings', requireAdmin, (req, res) => {
