@@ -191,7 +191,7 @@ export function ExploreClassesPage() {
                       if (enrolledCourseIds.includes(course.id)) {
                         navigate('/my-classes');
                       } else {
-                        openCheckout({ ...course, itemType: 'course' }, () => navigate('/my-classes'));
+                        navigate(`/classes/${course.id}`);
                       }
                     }}
                     aria-label={enrolledCourseIds.includes(course.id) ? `Open ${course.title}` : `Buy ${course.title}`}

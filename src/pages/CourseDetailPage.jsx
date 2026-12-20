@@ -45,8 +45,17 @@ export function CourseDetailPage() {
       navigate('/my-classes');
       return;
     }
-    openCheckout({ ...course, itemType: 'course' }, () => {
-      navigate('/my-classes');
+    navigate('/checkout', {
+      state: {
+        item: {
+          id: course.id,
+          itemType: 'course',
+          title: course.title,
+          price: Number(course.price || 0),
+          image: course.image,
+          subtitle: `${course.sessions} • ${course.type || 'Live Classes'}`,
+        },
+      },
     });
   };
 

@@ -54,8 +54,17 @@ export function BookDetailPage() {
       navigate(`/reader/${book.id}`);
       return;
     }
-    openCheckout({ ...book, itemType: 'book' }, (purchased) => {
-      navigate(`/reader/${purchased.id}`);
+    navigate('/checkout', {
+      state: {
+        item: {
+          id: book.id,
+          itemType: 'book',
+          title: book.title,
+          price: Number(book.price || 0),
+          image: book.cover,
+          subtitle: `By ${book.author}`,
+        },
+      },
     });
   };
 
