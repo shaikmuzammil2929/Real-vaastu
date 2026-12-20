@@ -863,6 +863,21 @@ function recordPurchaseInDb({ userId, itemType, itemId, mode = 'Razorpay', payme
     return { success: true };
   }
 
+  if (itemType === 'consultation') {
+    const consultant = queryOne('SELECT * FROM consultants WHERE id = ? AND active = 1', [itemId]);
+    if (!consultant) return { error: 'Consultant not found', status: 404 };
+    runSql('UPDATE consultants SET bookings_count = bookings_count + 1 WHERE id = ?', [itemId], false);
+    runSql(
+      `INSERT OR IGNORE INTO transactions (id, user_id, user_name, item, item_type, item_id, amount, mode, status, date_label)
+       VALUES (?, ?, ?, ?, 'consultation', ?, ?, ?, 'Success', ?)`,
+      [txId, userId, userName, `Consultation: ${consultant.name}`, itemId, consultant.price_per_hour, mode, dateLabel],
+      false
+    );
+    persistDb();
+    broadcastEvent('dashboard_updated', { reason: 'consultation_booking' });
+    return { success: true };
+  }
+
   return { error: 'Invalid itemType', status: 400 };
 }
 
@@ -873,10 +888,15 @@ app.post('/api/payments/create-order', async (req, res) => {
       return res.status(400).json({ error: 'itemType and itemId are required.' });
     }
 
-    const record =
-      itemType === 'course'
-        ? queryOne('SELECT id, title, price FROM courses WHERE id = ? AND published = 1', [itemId])
-        : queryOne('SELECT id, title, price FROM books WHERE id = ? AND published = 1', [itemId]);
+    let record = null;
+    if (itemType === 'course') {
+      record = queryOne('SELECT id, title, price FROM courses WHERE id = ? AND published = 1', [itemId]);
+    } else if (itemType === 'book') {
+      record = queryOne('SELECT id, title, price FROM books WHERE id = ? AND published = 1', [itemId]);
+    } else if (itemType === 'consultation') {
+      const c = queryOne('SELECT id, name, price_per_hour FROM consultants WHERE id = ? AND active = 1', [itemId]);
+      if (c) record = { id: c.id, title: `Consultation: ${c.name}`, price: c.price_per_hour };
+    }
 
     if (!record) {
       return res.status(404).json({ error: `${itemType} not found.` });

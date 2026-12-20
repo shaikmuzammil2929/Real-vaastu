@@ -61,6 +61,7 @@ export function AppShell({
     completePurchase,
     isAuthenticated,
     logoutLearner,
+    userId,
   } = useLearner();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -478,6 +479,7 @@ export function AppShell({
         item={checkoutItem}
         onPaymentSuccess={completePurchase}
         profile={profile}
+        userId={userId}
       />
     </div>
   );

@@ -15,7 +15,7 @@ function loadRazorpayScript() {
   });
 }
 
-export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile }) {
+export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile, userId = 'u1' }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -23,7 +23,8 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile
   if (!isOpen || !item) return null;
 
   const isCourse = Boolean(item.sessions);
-  const itemType = isCourse ? 'course' : 'book';
+  const itemType = item.itemType || (isCourse ? 'course' : 'book');
+  const activeUserId = userId || 'u1';
 
   const handlePay = async () => {
     setErrorMsg('');
@@ -38,7 +39,7 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile
       const order = await apiFetch('/api/payments/create-order', {
         method: 'POST',
         body: {
-          userId: 'u1',
+          userId: activeUserId,
           itemType,
           itemId: item.id,
         },
@@ -67,7 +68,7 @@ export function CheckoutModal({ isOpen, onClose, item, onPaymentSuccess, profile
             await apiFetch('/api/payments/verify', {
               method: 'POST',
               body: {
-                userId: 'u1',
+                userId: activeUserId,
                 itemType,
                 itemId: item.id,
                 razorpay_order_id: response.razorpay_order_id,

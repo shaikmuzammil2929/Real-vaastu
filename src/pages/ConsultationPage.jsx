@@ -32,7 +32,7 @@ const FILTER_CATEGORIES = ['All', 'Astrology', 'Vaastu', 'Numerology', 'Spiritua
 const TIME_SLOTS = ['10:00 AM', '11:30 AM', '02:00 PM', '04:30 PM', '06:30 PM', '08:00 PM'];
 
 export function ConsultationPage() {
-  const { consultants } = useLearner();
+  const { consultants, openCheckout } = useLearner();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [favorites, setFavorites] = useState([]);
@@ -461,10 +461,21 @@ export function ConsultationPage() {
 
                 <button
                   type="button"
-                  onClick={() => setBookingConfirmed(true)}
+                  onClick={() =>
+                    openCheckout(
+                      {
+                        id: selectedConsultant.id,
+                        title: `Consultation: ${selectedConsultant.name}`,
+                        price: selectedConsultant.pricePerHour,
+                        itemType: 'consultation',
+                        type: `${selectedOption} • ${selectedDate} at ${selectedSlot}`,
+                      },
+                      () => setBookingConfirmed(true)
+                    )
+                  }
                   className="w-full py-3 rounded-full bg-[#115B2E] hover:bg-[#0D4724] text-white font-bold text-sm cursor-pointer"
                 >
-                  Confirm Slot • ₹{Number(selectedConsultant.pricePerHour).toLocaleString('en-IN')}
+                  Pay &amp; Confirm Slot • ₹{Number(selectedConsultant.pricePerHour).toLocaleString('en-IN')}
                 </button>
               </div>
             )}
