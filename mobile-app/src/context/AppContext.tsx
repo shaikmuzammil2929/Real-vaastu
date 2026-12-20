@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as WebBrowser from 'expo-web-browser';
 import { apiRequest } from '../services/api';
 import { registerForPushNotificationsAsync } from '../notifications/pushService';
 import type {
@@ -45,7 +46,7 @@ interface AppContextValue {
   refreshAll: () => Promise<void>;
   setAuthSession: (token: string, user: Partial<UserProfile> & { id?: string }) => Promise<void>;
   logout: () => Promise<void>;
-  purchaseItem: (itemType: 'course' | 'book', itemId: string) => Promise<void>;
+  purchaseItem: (itemType: 'course' | 'book' | 'consultation', itemId: string) => Promise<void>;
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
   toggleBookmark: (bookId: string, page: number) => Promise<void>;
   setReadingPage: (bookId: string, page: number) => Promise<void>;
@@ -173,12 +174,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const purchaseItem = async (itemType: 'course' | 'book', itemId: string) => {
-    await apiRequest('/api/learner/purchase', {
-      method: 'POST',
-      body: { userId, itemType, itemId, mode: 'Mobile App' },
-    });
-    await refreshAll();
+  const purchaseItem = async (itemType: 'course' | 'book' | 'consultation', itemId: string) => {
+    const redirectUri = 'realvaastu://payment';
+    const uid = userId || 'u1';
+    const payUrl = `https://real-vaastu.vercel.app/razorpay-mobile?userId=${encodeURIComponent(uid)}&itemType=${encodeURIComponent(itemType)}&itemId=${encodeURIComponent(itemId)}&redirect=${encodeURIComponent(redirectUri)}`;
+    const result = await WebBrowser.openAuthSessionAsync(payUrl, redirectUri);
+
+    if (result.type === 'success' && result.url && result.url.includes('status=success')) {
+      await refreshAll(uid);
+      return;
+    }
+    throw new Error('Payment was cancelled or not completed.');
   };
 
   const updateProfile = async (patch: Partial<UserProfile>) => {

@@ -43,7 +43,7 @@ const CATS = ['All', 'Astrology', 'Vaastu', 'Numerology', 'Spirituality'];
 const SLOTS = ['10:00 AM', '11:30 AM', '02:00 PM', '04:30 PM', '06:30 PM'];
 
 export function ConsultationScreen() {
-  const { consultants, loading, refreshAll } = useApp();
+  const { consultants, loading, refreshAll, purchaseItem } = useApp();
   const [search, setSearch] = useState('');
   const [activeCat, setActiveCat] = useState('All');
   const [selected, setSelected] = useState<Consultant | null>(null);
@@ -306,9 +306,19 @@ export function ConsultationScreen() {
                       ))}
                     </View>
 
-                    <Pressable onPress={() => setConfirmed(true)} style={[styles.primaryFullBtn, { marginTop: 14 }]}>
+                    <Pressable
+                      onPress={async () => {
+                        try {
+                          await purchaseItem('consultation', selected.id);
+                          setConfirmed(true);
+                        } catch {
+                          // Payment cancelled
+                        }
+                      }}
+                      style={[styles.primaryFullBtn, { marginTop: 14 }]}
+                    >
                       <Text style={styles.primaryFullBtnText}>
-                        Confirm Slot • ₹{Number(selected.pricePerHour).toLocaleString('en-IN')}
+                        Pay &amp; Confirm • ₹{Number(selected.pricePerHour).toLocaleString('en-IN')}
                       </Text>
                     </Pressable>
                   </View>
