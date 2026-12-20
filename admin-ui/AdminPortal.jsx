@@ -15,6 +15,7 @@ import { CategoriesCoursesPage } from './components/CategoriesCoursesPage';
 import { ConsultantsPage } from './components/ConsultantsPage';
 import { SettingsPage } from './components/SettingsPage';
 import { CourseManagementForm } from './components/CourseManagementModal';
+import { CreateClassPage } from './components/CreateClassPage';
 import { BookManagementForm } from './components/BookManagementModal';
 import { TransactionsTable } from './components/TransactionsTable';
 import { apiFetch, getAdminToken, setAdminToken, subscribeCatalogEvents } from '../src/lib/api';
@@ -183,6 +184,9 @@ export function AdminPortal() {
     setShowCourseModal(false);
     setEditingCourse(null);
     await loadAdminData();
+    if (activeTab === 'create-class') {
+      navigateToSection('live-classes');
+    }
   };
 
   const handleSaveBook = async (data) => {
@@ -655,6 +659,14 @@ export function AdminPortal() {
               <ConsultantsPage onNavigate={navigateToSection} showToast={showToast} />
             )}
 
+            {/* ================= 6C. CREATE NEW CLASS ================= */}
+            {activeTab === 'create-class' && (
+              <CreateClassPage
+                onSave={handleSaveCourse}
+                onCancel={() => navigateToSection('live-classes')}
+              />
+            )}
+
             {/* ================= 7. REPORTS & ANALYTICS ================= */}
             {activeTab === 'reports' && (
               <div className="space-y-5">
@@ -749,6 +761,7 @@ export function AdminPortal() {
       </div>
 
       {/* ================= MOBILE BOTTOM NAVIGATION BAR ================= */}
+      {activeTab !== 'create-class' && (
       <nav
         aria-label="Mobile admin navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] flex items-center justify-around shadow-[0_-4px_16px_rgba(15,23,42,0.06)]"
@@ -774,6 +787,7 @@ export function AdminPortal() {
           );
         })}
       </nav>
+      )}
 
       {/* ================= ADD/EDIT COURSE MODAL ================= */}
       {showCourseModal && (

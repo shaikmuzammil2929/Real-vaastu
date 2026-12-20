@@ -26,7 +26,13 @@ const TAB_META = {
     title: 'Live Classes Management',
     subtitle: 'Create, schedule and manage your Zoom live classes',
     icon: Video,
-    iconBg: 'bg-blue-600 text-white',
+    iconBg: 'bg-[#115B2E] text-white',
+  },
+  'create-class': {
+    title: 'Create New Class',
+    subtitle: 'Build a new live or recorded class with banner, pricing & schedule',
+    icon: GraduationCap,
+    iconBg: 'bg-[#115B2E] text-white',
   },
   'scheduled-classes': {
     title: 'Scheduled Classes',
@@ -89,7 +95,59 @@ export function AdminHeader({
   const HeaderIcon = meta.icon;
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-4 sm:px-6 py-3 shrink-0">
+    <>
+      {/* Mobile Deep Forest Green Top Bar */}
+      <header className="lg:hidden sticky top-0 z-30 bg-[#093A1E] text-white px-4 py-2.5 pt-[calc(0.65rem+env(safe-area-inset-top))] flex items-center justify-between shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            aria-label="Open admin menu"
+            aria-expanded={drawerOpen}
+            aria-controls="admin-mobile-drawer"
+            className="p-1.5 -ml-1.5 rounded-xl text-white/95 hover:bg-white/10 cursor-pointer shrink-0"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
+          <img
+            src="/assets/clean/logo_emblem.png"
+            alt="RealVaastu"
+            className="w-9 h-9 rounded-lg object-contain bg-white/95 p-0.5 shrink-0"
+          />
+          <div className="min-w-0 leading-tight">
+            <div className="text-sm font-extrabold text-white truncate">RealVaastu</div>
+            <div className="text-[10px] text-emerald-200/85 truncate">Admin Panel</div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            aria-label="Admin notifications"
+            className="p-2 text-white/90 hover:bg-white/10 relative rounded-full cursor-pointer"
+          >
+            <Bell className="w-4 h-4" aria-hidden="true" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full ring-1 ring-[#093A1E]" />
+          </button>
+          <div className="w-8 h-8 rounded-full bg-[#156936] border border-emerald-400/30 text-white text-xs font-bold flex items-center justify-center">
+            RK
+          </div>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Logout"
+              aria-label="Logout"
+              className="p-1.5 rounded-lg text-white/85 hover:bg-white/10 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Desktop Header */}
+      <header className="hidden lg:block sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/80 px-4 sm:px-6 py-3 shrink-0">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -129,8 +187,8 @@ export function AdminHeader({
           </button>
 
           <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-xs font-bold flex items-center justify-center shadow-xs shrink-0">
-              AD
+            <div className="w-8 h-8 rounded-full bg-[#115B2E] text-white text-xs font-bold flex items-center justify-center shadow-xs shrink-0">
+              RK
             </div>
             <div className="hidden sm:block text-left">
               <div className="text-xs font-bold text-slate-900 leading-none">Admin</div>
@@ -155,5 +213,6 @@ export function AdminHeader({
         </div>
       </div>
     </header>
+    </>
   );
 }

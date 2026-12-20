@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Home,
   Video,
@@ -10,6 +10,9 @@ import {
   BarChart2,
   Settings,
   Headphones,
+  GraduationCap,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   X,
 } from 'lucide-react';
@@ -17,13 +20,14 @@ import { Link } from 'react-router-dom';
 
 export const ADMIN_NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: Home, path: '/admin' },
-  { id: 'live-classes', label: 'Live Classes', shortLabel: 'Live', icon: Video, path: '/admin/live-classes' },
-  { id: 'scheduled-classes', label: 'Scheduled Classes', shortLabel: 'Schedule', icon: Calendar, path: '/admin/scheduled-classes' },
+  { id: 'live-classes', label: 'All Classes', shortLabel: 'Classes', icon: Video, path: '/admin/live-classes', group: 'classes' },
+  { id: 'create-class', label: 'Create Class', shortLabel: 'Create', icon: GraduationCap, path: '/admin/create-class', group: 'classes' },
+  { id: 'scheduled-classes', label: 'Class Requests', shortLabel: 'Schedule', icon: Calendar, path: '/admin/scheduled-classes', group: 'classes' },
   { id: 'recordings', label: 'Class Recordings', shortLabel: 'Videos', icon: PlaySquare, path: '/admin/recordings' },
   { id: 'books', label: 'Books', shortLabel: 'Books', icon: BookOpen, path: '/admin/books' },
   { id: 'users', label: 'Users', shortLabel: 'Users', icon: Users, path: '/admin/users' },
-  { id: 'categories', label: 'Categories / Courses', shortLabel: 'Courses', icon: Layers, path: '/admin/categories' },
-  { id: 'consultants', label: 'Consultant Management', shortLabel: 'Consultants', icon: Headphones, path: '/admin/consultants' },
+  { id: 'categories', label: 'Content / Categories', shortLabel: 'Content', icon: Layers, path: '/admin/categories' },
+  { id: 'consultants', label: 'Consultations', shortLabel: 'Consults', icon: Headphones, path: '/admin/consultants' },
   { id: 'reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart2, path: '/admin/reports' },
   { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, path: '/admin/settings' },
 ];
@@ -38,28 +42,32 @@ export const MOBILE_BOTTOM_NAV_ITEMS = [
 ];
 
 function SidebarContent({ activeTab, onNavigate, onClose, showClose = false }) {
+  const [classesOpen, setClassesOpen] = useState(true);
   const handleSelect = (item) => {
     if (onNavigate) onNavigate(item.id);
     if (onClose) onClose();
   };
 
+  const classSubItems = ADMIN_NAV_ITEMS.filter((i) => i.group === 'classes');
+  const topItems = ADMIN_NAV_ITEMS.filter((i) => !i.group);
+
   return (
-    <div className="h-full flex flex-col justify-between bg-[#0B1E3D] text-slate-200 select-none overflow-y-auto">
+    <div className="h-full flex flex-col justify-between bg-[#093A1E] text-emerald-100 select-none overflow-y-auto">
       <div className="p-4 space-y-5">
         {/* Brand Logo Header */}
         <div className="pb-3 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/logo.png"
+              src="/assets/clean/logo_emblem.png"
               alt="RealVaastu"
-              className="w-11 h-11 rounded-xl object-contain bg-white/5 p-0.5 shrink-0"
+              className="w-10 h-10 rounded-xl object-contain bg-white/95 p-0.5 shrink-0"
             />
             <div className="min-w-0">
               <div className="text-sm font-extrabold tracking-tight text-white leading-tight truncate">
-                Real<span className="text-sky-400">Vaastu</span>
+                RealVaastu
               </div>
-              <div className="text-[9.5px] text-slate-400 truncate">
-                Balance Your Space • Enhance Life
+              <div className="text-[10.5px] text-emerald-200/80 truncate">
+                Admin Panel
               </div>
             </div>
           </div>
@@ -68,7 +76,7 @@ function SidebarContent({ activeTab, onNavigate, onClose, showClose = false }) {
               type="button"
               onClick={onClose}
               aria-label="Close admin menu"
-              className="p-2 rounded-xl text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-emerald-100 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -77,7 +85,72 @@ function SidebarContent({ activeTab, onNavigate, onClose, showClose = false }) {
 
         {/* Navigation Menu */}
         <nav aria-label="Admin sections" className="space-y-1">
-          {ADMIN_NAV_ITEMS.map((item) => {
+          {/* Dashboard */}
+          {(() => {
+            const dash = topItems[0];
+            const Icon = dash.icon;
+            const isActive = activeTab === dash.id;
+            return (
+              <button
+                key={dash.id}
+                type="button"
+                onClick={() => handleSelect(dash)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#156936] text-white shadow-sm'
+                    : 'text-emerald-100/90 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{dash.label}</span>
+              </button>
+            );
+          })()}
+
+          {/* Expandable Classes Group */}
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setClassesOpen((o) => !o)}
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                classSubItems.some((s) => s.id === activeTab)
+                  ? 'bg-[#156936] text-white'
+                  : 'text-emerald-100/90 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <GraduationCap className="w-4 h-4 shrink-0" />
+                <span>Classes</span>
+              </span>
+              {classesOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+
+            {classesOpen && (
+              <div className="pl-6 space-y-0.5">
+                {classSubItems.map((sub) => {
+                  const isActive = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleSelect(sub)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[12.5px] font-semibold transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#1C7E42] text-white'
+                          : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0" />}
+                      <span className="truncate">{sub.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {topItems.slice(1).map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -88,11 +161,11 @@ function SidebarContent({ activeTab, onNavigate, onClose, showClose = false }) {
                 aria-current={isActive ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#1A73E8] to-[#2563EB] text-white shadow-md shadow-blue-950/50'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#156936] text-white shadow-sm'
+                    : 'text-emerald-100/90 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.3]' : 'stroke-[1.9]'}`} aria-hidden="true" />
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </button>
             );
