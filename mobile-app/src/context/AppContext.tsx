@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { apiRequest } from '../services/api';
@@ -13,6 +14,17 @@ import type {
 
 const STORAGE_TOKEN = 'rv_mobile_token';
 const STORAGE_USER_ID = 'rv_mobile_user_id';
+const STORAGE_CART = 'rv_mobile_cart_v1';
+
+export interface CartItem {
+  id: string;
+  itemType: 'course' | 'book' | 'consultation';
+  title: string;
+  price: number;
+  image: string;
+  subtitle: string;
+  quantity: number;
+}
 
 const DEFAULT_PROFILE: UserProfile = {
   name: 'Rajesh Kumar',
@@ -52,6 +64,11 @@ interface AppContextValue {
   setReadingPage: (bookId: string, page: number) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+  cartItems: CartItem[];
+  addToCart: (item: any, itemType: 'course' | 'book') => void;
+  removeFromCart: (id: string, itemType?: string) => void;
+  clearCart: () => void;
+  isInCart: (id: string, itemType?: string) => boolean;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -74,18 +91,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
     Promise.all([
       AsyncStorage.getItem(STORAGE_TOKEN),
       AsyncStorage.getItem(STORAGE_USER_ID),
+      AsyncStorage.getItem(STORAGE_CART),
     ])
-      .then(([savedToken, savedUid]) => {
+      .then(([savedToken, savedUid, savedCart]) => {
         if (savedToken) setToken(savedToken);
         if (savedUid) setUserId(savedUid);
+        if (savedCart) {
+          const parsed = JSON.parse(savedCart);
+          if (Array.isArray(parsed)) setCartItems(parsed);
+        }
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem(STORAGE_CART, JSON.stringify(cartItems)).catch(() => {});
+  }, [cartItems]);
+
+  const addToCart = useCallback((item: any, itemType: 'course' | 'book') => {
+    if (!item?.id) return;
+    setCartItems((prev) => {
+      if (prev.some((c) => c.id === item.id && c.itemType === itemType)) return prev;
+      return [
+        ...prev,
+        {
+          id: item.id,
+          itemType,
+          title: item.title,
+          price: Number(item.price || 0),
+          image: item.image || item.cover || '',
+          subtitle:
+            itemType === 'course'
+              ? `${item.sessions || '8 Sessions'} • ${item.type || 'Live Classes'}`
+              : `By ${item.author || 'RealVaastu'}`,
+          quantity: 1,
+        },
+      ];
+    });
+  }, []);
+
+  const removeFromCart = useCallback((id: string, itemType?: string) => {
+    setCartItems((prev) =>
+      prev.filter((c) => !(c.id === id && (!itemType || c.itemType === itemType)))
+    );
+  }, []);
+
+  const clearCart = useCallback(() => setCartItems([]), []);
+
+  const isInCart = useCallback(
+    (id: string, itemType?: string) =>
+      cartItems.some((c) => c.id === id && (!itemType || c.itemType === itemType)),
+    [cartItems]
+  );
 
   const refreshAll = useCallback(async (overrideUserId?: string) => {
     const activeUid = overrideUserId !== undefined ? overrideUserId : userId;
@@ -133,6 +196,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshAll();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        refreshAll();
+      }
+    });
+    return () => sub.remove();
   }, [refreshAll]);
 
   useEffect(() => {
@@ -181,6 +250,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const result = await WebBrowser.openAuthSessionAsync(payUrl, redirectUri);
 
     if (result.type === 'success' && result.url && result.url.includes('status=success')) {
+      setCartItems((prev) => prev.filter((c) => c.id !== itemId));
       await refreshAll(uid);
       return;
     }
@@ -261,6 +331,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setReadingPage,
         markNotificationRead,
         markAllNotificationsRead,
+        cartItems,
+        addToCart,
+        removeFromCart,
+        clearCart,
+        isInCart,
       }}
     >
       {children}

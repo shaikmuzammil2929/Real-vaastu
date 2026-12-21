@@ -231,12 +231,20 @@ export function ConsultationScreen() {
                       <Calendar size={16} color="#FFFFFF" />
                       <Text style={styles.primaryFullBtnText}>Schedule Consultation</Text>
                     </Pressable>
-
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                  </>
+                ) : confirmed ? (
+                  <View style={styles.bioBox}>
+                    <Text style={[styles.modalName, { textAlign: 'center', color: COLORS.forestGreen }]}>
+                      Consultation Booked!
+                    </Text>
+                    <Text style={[styles.bioBody, { textAlign: 'center', marginTop: 6 }]}>
+                      {selectedOption} with {selected.name} at {selectedSlot}.
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                       <Pressable
                         onPress={() =>
                           Linking.openURL(
-                            `https://wa.me/${selected.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${selected.name}, I would like to book a consultation.`)}`
+                            `https://wa.me/${selected.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${selected.name}, I booked a ${selectedOption} consultation at ${selectedSlot}.`)}`
                           )
                         }
                         style={[styles.halfBtn, { backgroundColor: COLORS.whatsapp }]}
@@ -252,18 +260,9 @@ export function ConsultationScreen() {
                         <Text style={[styles.halfBtnText, { color: COLORS.textPrimary }]}>Direct Call</Text>
                       </Pressable>
                     </View>
-                  </>
-                ) : confirmed ? (
-                  <View style={styles.bioBox}>
-                    <Text style={[styles.modalName, { textAlign: 'center', color: COLORS.forestGreen }]}>
-                      Slot Selected!
-                    </Text>
-                    <Text style={[styles.bioBody, { textAlign: 'center', marginTop: 6 }]}>
-                      {selectedOption} with {selected.name} at {selectedSlot}.
-                    </Text>
                     <Pressable
                       onPress={() => setSelected(null)}
-                      style={[styles.primaryFullBtn, { marginTop: 14 }]}
+                      style={[styles.primaryFullBtn, { marginTop: 10 }]}
                     >
                       <Text style={styles.primaryFullBtnText}>Done</Text>
                     </Pressable>

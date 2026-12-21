@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
-import { Bell, ArrowLeft } from 'lucide-react-native';
+import { Bell, ArrowLeft, ShoppingCart } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../theme/theme';
 import { useApp } from '../context/AppContext';
@@ -15,7 +15,7 @@ export function BrandHeader({
   showBell?: boolean;
 }) {
   const navigation = useNavigation<any>();
-  const { profile, unreadCount } = useApp();
+  const { profile, unreadCount, cartItems } = useApp();
 
   if (title) {
     return (
@@ -45,6 +45,18 @@ export function BrandHeader({
               {unreadCount > 0 && <View style={styles.badgeDot} />}
             </Pressable>
           )}
+          <Pressable
+            onPress={() => navigation.navigate('Checkout')}
+            style={styles.iconBtn}
+            accessibilityLabel="Cart"
+          >
+            <ShoppingCart size={20} color="#FFFFFF" />
+            {cartItems.length > 0 && (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>{cartItems.length}</Text>
+              </View>
+            )}
+          </Pressable>
           <Pressable
             onPress={() => navigation.navigate('Profile')}
             style={styles.avatarLight}
@@ -82,6 +94,18 @@ export function BrandHeader({
           </Pressable>
         )}
         <Pressable
+          onPress={() => navigation.navigate('Checkout')}
+          style={styles.iconBtn}
+          accessibilityLabel="Cart"
+        >
+          <ShoppingCart size={20} color={COLORS.textPrimary} />
+          {cartItems.length > 0 && (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cartItems.length}</Text>
+            </View>
+          )}
+        </Pressable>
+        <Pressable
           onPress={() => navigation.navigate('Profile')}
           style={styles.avatarGreen}
         >
@@ -117,6 +141,19 @@ const styles = StyleSheet.create({
   greenTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', flex: 1 },
   rightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconBtn: { padding: 6, position: 'relative' },
+  cartBadge: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    backgroundColor: '#E1221C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadgeText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' },
   badgeDot: {
     position: 'absolute',
     top: 4,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,8 +10,8 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, ArrowRight, MonitorPlay } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { Search, ShoppingCart, MonitorPlay, CheckCircle2 } from 'lucide-react-native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { COLORS, CATEGORIES } from '../theme/theme';
@@ -21,9 +21,15 @@ import { resolveAssetUrl } from '../services/api';
 export function ClassesScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { courses, loading, refreshAll } = useApp();
+  const { courses, enrolledCourseIds, loading, refreshAll } = useApp();
   const [category, setCategory] = useState<string>(route.params?.category || 'All');
   const [search, setSearch] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshAll();
+    }, [refreshAll])
+  );
 
   useEffect(() => {
     if (route.params?.category) {
@@ -114,9 +120,26 @@ export function ClassesScreen() {
                   </View>
                   <Text style={styles.price}>₹{Number(course.price).toLocaleString('en-IN')}</Text>
                 </View>
-                <View style={styles.arrowBtn}>
-                  <ArrowRight size={17} color="#FFFFFF" />
-                </View>
+                <Pressable
+                  onPress={() =>
+                    enrolledCourseIds.includes(course.id)
+                      ? navigation.navigate('MyLearning')
+                      : navigation.navigate('CourseDetail', { courseId: course.id })
+                  }
+                  style={styles.buyBtn}
+                >
+                  {enrolledCourseIds.includes(course.id) ? (
+                    <>
+                      <CheckCircle2 size={14} color="#FFFFFF" />
+                      <Text style={styles.buyBtnText}>Joined</Text>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart size={14} color="#FFFFFF" />
+                      <Text style={styles.buyBtnText}>Buy</Text>
+                    </>
+                  )}
+                </Pressable>
               </Pressable>
             ))}
           </View>
@@ -161,14 +184,16 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { fontSize: 11.5, color: COLORS.textSecondary },
   price: { fontSize: 16, fontWeight: '900', color: COLORS.forestGreen },
-  arrowBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  buyBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
     backgroundColor: COLORS.forestGreen,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
   },
+  buyBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   emptyBox: {
     backgroundColor: COLORS.bgWhite,
     borderRadius: 18,

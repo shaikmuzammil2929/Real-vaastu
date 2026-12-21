@@ -24,6 +24,8 @@ import {
 } from '../screens/DetailAndReaderScreens';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { CheckoutScreen } from '../screens/CheckoutScreen';
+import { MyClassSessionsScreen } from '../screens/MyClassSessionsScreen';
 import { LoginScreen, RegisterScreen, ForgotPasswordScreen } from '../screens/AuthScreens';
 
 const Tab = createBottomTabNavigator();
@@ -101,6 +103,8 @@ export function RootNavigator() {
         <Stack.Screen name="CourseDetail" component={CourseDetailScreen} />
         <Stack.Screen name="BookDetail" component={BookDetailScreen} />
         <Stack.Screen name="BookReader" component={BookReaderScreen} />
+        <Stack.Screen name="Checkout" component={CheckoutScreen} />
+        <Stack.Screen name="MyClassSessions" component={MyClassSessionsScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />

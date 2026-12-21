@@ -22,6 +22,8 @@ export async function apiRequest<T = any>(
   const { method = 'GET', token, body } = options;
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Pragma: 'no-cache',
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -30,9 +32,16 @@ export async function apiRequest<T = any>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const sep = path.includes('?') ? '&' : '?';
+  const url =
+    method.toUpperCase() === 'GET'
+      ? `${API_BASE_URL}${path}${sep}_t=${Date.now()}`
+      : `${API_BASE_URL}${path}`;
+
+  const res = await fetch(url, {
     method,
     headers,
+    cache: 'no-store',
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 

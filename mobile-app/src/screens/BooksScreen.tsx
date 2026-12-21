@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,8 +10,8 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Star, ArrowRight, Bookmark } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { Search, Star, ShoppingCart, Bookmark } from 'lucide-react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { COLORS, CATEGORIES } from '../theme/theme';
@@ -25,6 +25,12 @@ export function BooksScreen() {
   const { books, purchasedBookIds, loading, refreshAll } = useApp();
   const [activeCat, setActiveCat] = useState('All');
   const [search, setSearch] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshAll();
+    }, [refreshAll])
+  );
 
   const q = search.trim().toLowerCase();
   const filtered = books.filter((b) => {
@@ -120,9 +126,15 @@ export function BooksScreen() {
                       <Text style={styles.price}>
                         {owned ? 'Owned • Read Now' : `₹${Number(book.price).toLocaleString('en-IN')}`}
                       </Text>
-                      <View style={styles.arrowBtn}>
-                        <ArrowRight size={16} color="#FFFFFF" />
-                      </View>
+                      <Pressable
+                        onPress={() =>
+                          navigation.navigate(owned ? 'BookReader' : 'BookDetail', { bookId: book.id })
+                        }
+                        style={styles.buyBtn}
+                      >
+                        <ShoppingCart size={14} color="#FFFFFF" />
+                        <Text style={styles.buyBtnText}>{owned ? 'Read' : 'Buy'}</Text>
+                      </Pressable>
                     </View>
                   </View>
                 </Pressable>
@@ -175,14 +187,16 @@ const styles = StyleSheet.create({
   ratingText: { fontSize: 11.5, color: COLORS.textMuted, fontWeight: '600' },
   bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
   price: { fontSize: 16, fontWeight: '900', color: COLORS.forestGreen },
-  arrowBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  buyBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
     backgroundColor: COLORS.forestGreen,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
   },
+  buyBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   emptyBox: {
     backgroundColor: COLORS.bgWhite,
     borderRadius: 18,
