@@ -29,10 +29,12 @@ export function BrandHeader({
   title,
   showBack = false,
   showBell = true,
+  tone = 'dark',
 }: {
   title?: string;
   showBack?: boolean;
   showBell?: boolean;
+  tone?: 'dark' | 'light';
 }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
@@ -45,8 +47,10 @@ export function BrandHeader({
   };
 
   if (title) {
+    const isLight = tone === 'light';
+    const iconColor = isLight ? COLORS.textPrimary : '#FFFFFF';
     return (
-      <View style={styles.greenBar}>
+      <View style={[styles.greenBar, isLight && styles.lightBar]}>
         <View style={styles.greenLeft}>
           {showBack && (
             <Pressable
@@ -54,10 +58,10 @@ export function BrandHeader({
               style={styles.iconBtn}
               accessibilityLabel="Go back"
             >
-              <ArrowLeft size={20} color="#FFFFFF" />
+              <ArrowLeft size={20} color={iconColor} />
             </Pressable>
           )}
-          <Text style={styles.greenTitle} numberOfLines={1}>
+          <Text style={[styles.greenTitle, isLight && styles.lightTitle]} numberOfLines={1}>
             {title}
           </Text>
         </View>
@@ -68,7 +72,7 @@ export function BrandHeader({
               style={styles.iconBtn}
               accessibilityLabel="Notifications"
             >
-              <Bell size={20} color="#FFFFFF" />
+              <Bell size={20} color={iconColor} />
               {unreadCount > 0 && <View style={styles.badgeDot} />}
             </Pressable>
           )}
@@ -77,19 +81,21 @@ export function BrandHeader({
             style={styles.iconBtn}
             accessibilityLabel="Cart"
           >
-            <ShoppingCart size={20} color="#FFFFFF" />
+            <ShoppingCart size={20} color={iconColor} />
             {cartItems.length > 0 && (
-              <View style={styles.cartBadge}>
+              <View style={[styles.cartBadge, isLight && { backgroundColor: COLORS.forestGreen }]}>
                 <Text style={styles.cartBadgeText}>{cartItems.length}</Text>
               </View>
             )}
           </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('Profile')}
-            style={styles.avatarLight}
-          >
-            <Text style={styles.avatarLightText}>{profile.initials || 'RK'}</Text>
-          </Pressable>
+          {!isLight && (
+            <Pressable
+              onPress={() => navigation.navigate('Profile')}
+              style={styles.avatarLight}
+            >
+              <Text style={styles.avatarLightText}>{profile.initials || 'RK'}</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     );
@@ -281,8 +287,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: COLORS.forestGreen,
   },
+  lightBar: {
+    backgroundColor: COLORS.bgParchment,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EAE1CC',
+  },
   greenLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   greenTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', flex: 1 },
+  lightTitle: { color: COLORS.textPrimary },
   rightRow: { width: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
   iconBtn: { padding: 5, position: 'relative' },
   cartBadge: {

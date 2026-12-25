@@ -19,6 +19,7 @@ import {
 } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { COLORS } from '../theme/theme';
 import { useApp } from '../context/AppContext';
 import { resolveAssetUrl } from '../services/api';
@@ -73,7 +74,8 @@ export function CheckoutScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <BrandHeader title="Checkout" showBack showBell={false} />
+      <ParchmentBackdrop />
+      <BrandHeader title="Checkout" showBack showBell={false} tone="light" />
 
       <ScrollView contentContainerStyle={styles.container}>
         {items.length === 0 ? (

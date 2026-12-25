@@ -201,7 +201,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshAll();
       }
     });
-    return () => sub.remove();
+    const pollId = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        refreshAll();
+      }
+    }, 15000);
+    return () => {
+      sub.remove();
+      clearInterval(pollId);
+    };
   }, [refreshAll]);
 
   useEffect(() => {

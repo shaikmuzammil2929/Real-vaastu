@@ -30,6 +30,7 @@ import {
 } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { COLORS } from '../theme/theme';
 import { useApp } from '../context/AppContext';
 import { resolveAssetUrl } from '../services/api';
@@ -66,7 +67,8 @@ export function CourseDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <BrandHeader title="Course Details" showBack />
+      <ParchmentBackdrop />
+      <BrandHeader title="Course Details" showBack showBell={false} tone="light" />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.bannerWrap}>
           <Image
@@ -121,7 +123,15 @@ export function CourseDetailScreen() {
 
           {Array.isArray(course.syllabus) && course.syllabus.length > 0 && (
             <>
-              <Text style={[styles.heading, { marginTop: 10 }]}>Session Schedule</Text>
+              <View style={styles.scheduleHeader}>
+                <Text style={styles.heading}>Session Schedule</Text>
+                <View style={styles.nextBatchPill}>
+                  <Calendar size={11} color={COLORS.forestGreen} />
+                  <Text style={styles.nextBatchText}>
+                    {course.schedule ? course.schedule.split('|')[0].trim() : 'Next Batch: Open'}
+                  </Text>
+                </View>
+              </View>
               {course.syllabus.map((s: any, idx: number) => (
                 <View key={idx} style={styles.syllabusRow}>
                   <View style={styles.sBadge}>
@@ -132,6 +142,25 @@ export function CourseDetailScreen() {
                 </View>
               ))}
             </>
+          )}
+
+          {course.instructor && (
+            <View style={styles.mentorCard}>
+              <Image
+                source={{ uri: resolveAssetUrl(course.instructor.avatar) || undefined }}
+                style={styles.mentorAvatar}
+              />
+              <View style={{ flex: 1 }}>
+                <View style={styles.mentorPill}>
+                  <Text style={styles.mentorPillText}>Course Mentor</Text>
+                </View>
+                <Text style={styles.mentorName}>{course.instructor.name}</Text>
+                <Text style={styles.mentorDesig} numberOfLines={1}>
+                  {course.instructor.designation}
+                </Text>
+              </View>
+              <ChevronRight size={18} color={COLORS.textMuted} />
+            </View>
           )}
 
           <View style={styles.priceStrip}>
@@ -195,7 +224,8 @@ export function BookDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <BrandHeader title="Book Details" showBack />
+      <ParchmentBackdrop />
+      <BrandHeader title="Book Details" showBack showBell={false} tone="light" />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.card}>
           <View style={styles.bookTopRow}>
@@ -247,14 +277,43 @@ export function BookDetailScreen() {
           <Text style={[styles.heading, { marginTop: 8 }]}>Key Highlights</Text>
           {[
             'Basics and principles of Vasthu & Astrology',
-            'Room-wise & practical guidelines',
+            'Room-wise & practical guidelines (Home, Office, Shop)',
+            "Do's and Don'ts for better energy flow",
             'Common defects and easy non-structural remedies',
           ].map((hl) => (
             <View key={hl} style={styles.hlRow}>
-              <Check size={14} color={COLORS.forestGreen} />
+              <View style={styles.hlCheckCircle}>
+                <Check size={11} color="#065F46" strokeWidth={3} />
+              </View>
               <Text style={styles.body}>{hl}</Text>
             </View>
           ))}
+
+          {/* 3-Card Preview Spread matching image copy 35 */}
+          <View style={styles.previewSpread}>
+            <View style={styles.previewCard}>
+              <Text style={styles.previewCardTitle}>Contents</Text>
+              <Text style={styles.previewCardLine}>1. Intro ... 01</Text>
+              <Text style={styles.previewCardLine}>2. Elements ... 15</Text>
+              <Text style={styles.previewCardLine}>3. Remedies ... 82</Text>
+            </View>
+            <View style={[styles.previewCard, { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text style={styles.compassLetter}>N</Text>
+              <View style={styles.compassMiniGrid}>
+                <View style={[styles.compassCell, { backgroundColor: '#A7F3D0' }]} />
+                <View style={[styles.compassCell, { backgroundColor: '#FDE68A' }]} />
+                <View style={[styles.compassCell, { backgroundColor: '#FEF3C7' }]} />
+                <View style={[styles.compassCell, { backgroundColor: '#D1FAE5' }]} />
+              </View>
+              <Text style={styles.compassLetter}>S</Text>
+            </View>
+            <View style={styles.previewCard}>
+              <Text style={styles.previewCardTitle}>Remedies</Text>
+              <Text style={styles.previewCardLine}>• Entrance Tips</Text>
+              <Text style={styles.previewCardLine}>• Energy Balance</Text>
+              <Text style={styles.previewCardLine}>• Easy Fixes</Text>
+            </View>
+          </View>
         </View>
       </ScrollView>
 
@@ -403,6 +462,88 @@ const styles = StyleSheet.create({
   offPill: { backgroundColor: '#D1FAE5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   offText: { fontSize: 10.5, fontWeight: '800', color: '#065F46' },
   hlRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  hlCheckCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#D1FAE5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scheduleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  nextBatchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E8F3EC',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  nextBatchText: { fontSize: 10.5, fontWeight: '700', color: COLORS.forestGreen },
+  mentorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FAF5E8',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+    padding: 12,
+    marginTop: 8,
+  },
+  mentorAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#D4E8DA' },
+  mentorPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#E8F3EC',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    marginBottom: 2,
+  },
+  mentorPillText: { fontSize: 10, fontWeight: '700', color: COLORS.forestGreen },
+  mentorName: { fontSize: 13.5, fontWeight: '800', color: COLORS.textPrimary },
+  mentorDesig: { fontSize: 11, color: COLORS.textSecondary },
+  previewSpread: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  previewCard: {
+    flex: 1,
+    backgroundColor: '#FDF9EC',
+    borderWidth: 1,
+    borderColor: '#E5DEC9',
+    borderRadius: 12,
+    padding: 8,
+    gap: 3,
+  },
+  previewCardTitle: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5DEC9',
+    paddingBottom: 3,
+    marginBottom: 2,
+  },
+  previewCardLine: { fontSize: 9.5, color: COLORS.textSecondary },
+  compassLetter: { fontSize: 9.5, fontWeight: '800', color: COLORS.forestGreen },
+  compassMiniGrid: {
+    width: 38,
+    height: 38,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 2,
+    padding: 2,
+    borderWidth: 1.5,
+    borderColor: '#C8B994',
+    borderRadius: 6,
+    backgroundColor: '#F5ECD5',
+  },
+  compassCell: { width: '46%', height: '46%', borderRadius: 2 },
   stickyBar: {
     flexDirection: 'row',
     gap: 10,
