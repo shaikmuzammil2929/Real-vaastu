@@ -36,10 +36,14 @@ export function MyClassSessionsScreen() {
         ];
 
   const handleJoin = (topic: string) => {
-    if (course.meetingLink) {
-      Linking.openURL(course.meetingLink);
+    const link = String(course.meetingLink || '').trim();
+    if (link.startsWith('http') && !link.includes('meet.realvaastu.in')) {
+      Linking.openURL(link);
     } else {
-      Alert.alert('Live Session', `${topic}\nYour live link will activate before class starts.`);
+      Alert.alert(
+        course.title,
+        `Session: ${topic}\n\nYour live classroom link will open here once the instructor starts the Zoom session.`
+      );
     }
   };
 

@@ -563,6 +563,7 @@ app.get('/api/auth/learner/me', requireAuth, (req, res) => {
 // ================= PUBLIC CATALOG =================
 
 app.get('/api/courses', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { category, search } = req.query;
   let sql = 'SELECT * FROM courses WHERE published = 1';
   const params = [];
@@ -587,6 +588,7 @@ app.get('/api/courses/:id', (req, res) => {
 });
 
 app.get('/api/books', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const { category, search } = req.query;
   let sql = 'SELECT * FROM books WHERE published = 1';
   const params = [];

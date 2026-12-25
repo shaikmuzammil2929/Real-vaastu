@@ -111,7 +111,29 @@ export function LiveClassesPage({
           auth: true,
           body: payload,
         });
-        showToast(`Live Class "${title}" scheduled!`);
+        const alreadyCourse = courses.some(
+          (c) =>
+            c.title.toLowerCase() === (courseCategory || title).trim().toLowerCase()
+        );
+        if (!alreadyCourse) {
+          await apiFetch('/api/admin/courses', {
+            method: 'POST',
+            auth: true,
+            body: {
+              title: title.trim(),
+              subtitle: courseCategory || 'Live Interactive Session',
+              overview: `${title.trim()} — Live interactive class with Q&A.`,
+              category: 'Vasthu',
+              sessions: '8 Sessions',
+              type: 'Live Classes',
+              price: 3999,
+              schedule: `${formattedDate} | ${timeVal} (${duration} min)`,
+              meetingLink,
+              published: true,
+            },
+          });
+        }
+        showToast(`Live Class "${title}" created & synced to Website & App!`);
       }
       handleReset();
       await onRefresh();

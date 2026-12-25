@@ -47,8 +47,13 @@ export async function apiFetch(path, options = {}) {
     finalHeaders['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const isGet = !rest.method || rest.method.toUpperCase() === 'GET';
+  const sep = path.includes('?') ? '&' : '?';
+  const requestPath = isGet ? `${path}${sep}_t=${Date.now()}` : path;
+
+  const res = await fetch(`${API_BASE}${requestPath}`, {
     ...rest,
+    cache: isGet ? 'no-store' : rest.cache,
     headers: finalHeaders,
     body: !isFormData && body && typeof body === 'object' ? JSON.stringify(body) : body,
   });

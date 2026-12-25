@@ -32,8 +32,11 @@ export function MyClassSessionsPage() {
       ];
 
   const handleJoinSession = (sessionItem, idx) => {
-    if (course.meetingLink) {
-      window.open(course.meetingLink, '_blank', 'noopener,noreferrer');
+    const link = String(course.meetingLink || '').trim();
+    const isRealExternalMeeting =
+      link.startsWith('http') && !link.includes('meet.realvaastu.in');
+    if (isRealExternalMeeting) {
+      window.open(link, '_blank', 'noopener,noreferrer');
       return;
     }
     setActiveSessionModal({

@@ -24,8 +24,9 @@ import {
   Loader2,
   AlertCircle,
   Check,
+  Video,
 } from 'lucide-react';
-import { uploadMediaFile } from '../../src/lib/api';
+import { apiFetch, uploadMediaFile } from '../../src/lib/api';
 
 const CATEGORIES = [
   'Astrology',
@@ -73,6 +74,9 @@ export function CreateClassPage({ initialCourse = null, onSave, onCancel }) {
   );
   const [offerLabel, setOfferLabel] = useState('25% OFF');
   const [showOffer, setShowOffer] = useState(true);
+  const [meetingLink, setMeetingLink] = useState(initialCourse?.meetingLink || '');
+  const [generatingZoom, setGeneratingZoom] = useState(false);
+  const [zoomStatus, setZoomStatus] = useState('');
 
   const [publishNow, setPublishNow] = useState(
     initialCourse?.published !== undefined ? Boolean(initialCourse.published) : true
@@ -188,6 +192,33 @@ export function CreateClassPage({ initialCourse = null, onSave, onCancel }) {
     setEditingSecId(null);
   };
 
+  const handleGenerateZoom = async () => {
+    setZoomStatus('');
+    setGeneratingZoom(true);
+    try {
+      const res = await apiFetch('/api/admin/zoom/create-meeting', {
+        method: 'POST',
+        auth: true,
+        body: {
+          topic: title.trim() || 'RealVaastu Live Class',
+          durationMinutes: 90,
+          agenda: shortDesc.trim() || 'RealVaastu Live Interactive Session',
+        },
+      });
+      if (res.meeting?.joinUrl) {
+        setMeetingLink(res.meeting.joinUrl);
+        setZoomStatus('Zoom meeting link generated!');
+      }
+    } catch (err) {
+      setZoomStatus(
+        err.message ||
+          'Zoom app is currently disabled on Zoom Marketplace. You can paste a Zoom link manually.'
+      );
+    } finally {
+      setGeneratingZoom(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -197,6 +228,24 @@ export function CreateClassPage({ initialCourse = null, onSave, onCancel }) {
     }
     setSubmitting(true);
     try {
+      let finalMeetingLink = meetingLink.trim();
+      if (mode === 'Live' && !finalMeetingLink) {
+        try {
+          const z = await apiFetch('/api/admin/zoom/create-meeting', {
+            method: 'POST',
+            auth: true,
+            body: {
+              topic: title.trim(),
+              durationMinutes: 90,
+              agenda: shortDesc.trim() || 'RealVaastu Live Class',
+            },
+          });
+          if (z.meeting?.joinUrl) finalMeetingLink = z.meeting.joinUrl;
+        } catch {
+          // Proceed even if Zoom Marketplace app is not yet activated
+        }
+      }
+
       const firstDate = sections[0]?.date || '15 Jan 2027';
       const firstTime = sections[0]?.time || '06:00 PM - 07:30 PM';
       const payload = {
@@ -211,6 +260,7 @@ export function CreateClassPage({ initialCourse = null, onSave, onCancel }) {
         image: bannerUrl || '/assets/generated/course-vasthu-foundation.jpg',
         bannerImage: bannerUrl || '/assets/generated/course-vasthu-foundation.jpg',
         schedule: `Starts: ${firstDate} | Time: ${firstTime}`,
+        meetingLink: finalMeetingLink,
         syllabus: sections.map((s) => ({
           session: s.date,
           topic: s.topic,
@@ -399,6 +449,37 @@ export function CreateClassPage({ initialCourse = null, onSave, onCancel }) {
                   </label>
                 </div>
               </div>
+
+              {mode === 'Live' && (
+                <div className="col-span-2 sm:col-span-3 pt-1 border-t border-slate-100 space-y-1.5">
+                  <label className="block text-xs font-bold text-slate-800">
+                    Zoom Meeting Link (Optional — auto-generates if Zoom app is active)
+                  </label>
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                    <input
+                      type="url"
+                      value={meetingLink}
+                      onChange={(e) => setMeetingLink(e.target.value)}
+                      placeholder="https://zoom.us/j/..."
+                      className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#115B2E]"
+                    />
+                    <button
+                      type="button"
+                      disabled={generatingZoom}
+                      onClick={handleGenerateZoom}
+                      className="px-3.5 py-2 rounded-xl bg-[#115B2E] hover:bg-[#0D4A25] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                    >
+                      {generatingZoom ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Video className="w-3.5 h-3.5" />}
+                      <span>{generatingZoom ? 'Generating...' : 'Generate Zoom Link'}</span>
+                    </button>
+                  </div>
+                  {zoomStatus && (
+                    <p className={`text-[11px] font-semibold ${meetingLink ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {zoomStatus}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </section>
 
