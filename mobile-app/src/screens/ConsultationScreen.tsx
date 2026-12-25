@@ -27,6 +27,7 @@ import {
   MessageCircle,
 } from 'lucide-react-native';
 import { BrandHeader } from '../components/BrandHeader';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { COLORS } from '../theme/theme';
 import { useApp } from '../context/AppContext';
 import type { Consultant } from '../types/models';
@@ -74,6 +75,7 @@ export function ConsultationScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <BrandHeader />
       <ScrollView
         contentContainerStyle={styles.container}
@@ -333,7 +335,7 @@ export function ConsultationScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bgParchment },
-  container: { padding: 16, paddingBottom: 32, gap: 14 },
+  container: { padding: 16, paddingBottom: 105, gap: 14 },
   banner: {
     borderRadius: 22,
     backgroundColor: '#0D562C',

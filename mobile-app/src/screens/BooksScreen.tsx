@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, Star, ShoppingCart, Bookmark } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { COLORS, CATEGORIES } from '../theme/theme';
 import { useApp } from '../context/AppContext';
@@ -47,6 +48,7 @@ export function BooksScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <BrandHeader showBell={false} />
       <ScrollView
         contentContainerStyle={styles.container}
@@ -149,7 +151,7 @@ export function BooksScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bgParchment },
-  container: { padding: 16, paddingBottom: 32, gap: 14 },
+  container: { padding: 16, paddingBottom: 105, gap: 14 },
   heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 24, fontWeight: '800', color: COLORS.forestDeep },
   sub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },

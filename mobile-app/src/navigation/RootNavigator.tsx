@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { NavigationContainer, NavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import {
   Home,
@@ -31,54 +33,84 @@ import { LoginScreen, RegisterScreen, ForgotPasswordScreen } from '../screens/Au
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
+const TAB_ICONS: Record<string, any> = {
+  Home,
+  Classes: GraduationCap,
+  Books: BookOpen,
+  MyLearning: MonitorPlay,
+  Consultation: Headphones,
+};
+
+function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.tabBarOuter,
+        { paddingBottom: Math.max(8, insets.bottom) },
+      ]}
+    >
+      <View style={styles.tabPillContainer}>
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const label =
+            options.title !== undefined ? options.title : route.name;
+          const isFocused = state.index === index;
+          const Icon = TAB_ICONS[route.name] || Home;
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
+
+          return (
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              style={[styles.tabItem, isFocused && styles.tabItemActive]}
+            >
+              <Icon
+                size={19}
+                color={isFocused ? '#FFFFFF' : '#1F2937'}
+                strokeWidth={isFocused ? 2.2 : 1.7}
+              />
+              <Text
+                numberOfLines={1}
+                style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.bottomAccentBar} />
+    </View>
+  );
+}
+
 function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: COLORS.forestGreen,
-        tabBarInactiveTintColor: COLORS.textSecondary,
-        tabBarStyle: {
-          backgroundColor: COLORS.bgWhite,
-          borderTopColor: COLORS.border,
-          height: 62,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10.5,
-          fontWeight: '700',
-        },
-      }}
+      tabBar={(props) => <FloatingPillTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Home size={size} color={color} /> }}
-      />
-      <Tab.Screen
-        name="Classes"
-        component={ClassesScreen}
-        options={{ tabBarIcon: ({ color, size }) => <GraduationCap size={size} color={color} /> }}
-      />
-      <Tab.Screen
-        name="Books"
-        component={BooksScreen}
-        options={{ tabBarIcon: ({ color, size }) => <BookOpen size={size} color={color} /> }}
-      />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Classes" component={ClassesScreen} />
+      <Tab.Screen name="Books" component={BooksScreen} />
       <Tab.Screen
         name="MyLearning"
         component={MyLearningScreen}
-        options={{
-          title: 'My Learning',
-          tabBarIcon: ({ color, size }) => <MonitorPlay size={size} color={color} />,
-        }}
+        options={{ title: 'My Learning' }}
       />
-      <Tab.Screen
-        name="Consultation"
-        component={ConsultationScreen}
-        options={{ tabBarIcon: ({ color, size }) => <Headphones size={size} color={color} /> }}
-      />
+      <Tab.Screen name="Consultation" component={ConsultationScreen} />
     </Tab.Navigator>
   );
 }
@@ -114,3 +146,59 @@ export function RootNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBarOuter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 12,
+    paddingTop: 4,
+    alignItems: 'center',
+  },
+  tabPillContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.97)',
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: '#EBE3D2',
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    shadowColor: '#0F2314',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderRadius: 999,
+    gap: 2,
+  },
+  tabItemActive: {
+    backgroundColor: COLORS.forestGreen,
+  },
+  tabLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+  tabLabelActive: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  bottomAccentBar: {
+    width: 110,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COLORS.forestGreen,
+    marginTop: 6,
+    opacity: 0.85,
+  },
+});

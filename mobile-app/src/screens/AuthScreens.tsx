@@ -15,6 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ArrowLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../theme/theme';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { apiRequest } from '../services/api';
 import { useApp } from '../context/AppContext';
 
@@ -128,6 +129,7 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <ScrollView contentContainerStyle={styles.container}>
         <AuthHeader
           title="Login to RealVaastu"
@@ -227,6 +229,7 @@ export function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <ScrollView contentContainerStyle={styles.container}>
         <AuthHeader
           title={step === 'otp' ? 'Verify Your Email' : 'Create Your Account'}
@@ -308,6 +311,7 @@ export function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <ScrollView contentContainerStyle={styles.container}>
         <AuthHeader
           title={step === 'email' ? 'Forgot Password?' : 'Set New Password'}

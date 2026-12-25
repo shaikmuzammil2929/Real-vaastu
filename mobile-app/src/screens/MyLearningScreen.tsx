@@ -20,6 +20,7 @@ import {
 } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { COLORS } from '../theme/theme';
 import { useApp } from '../context/AppContext';
 import { resolveAssetUrl } from '../services/api';
@@ -70,6 +71,7 @@ export function MyLearningScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <BrandHeader showBell={false} />
       <ScrollView
         contentContainerStyle={styles.container}
@@ -246,7 +248,7 @@ export function MyLearningScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bgParchment },
-  container: { padding: 16, paddingBottom: 28, gap: 14 },
+  container: { padding: 16, paddingBottom: 105, gap: 14 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroTitle: { fontSize: 23, fontWeight: '800', color: COLORS.forestDeep },
   heroSub: { fontSize: 12.5, color: COLORS.textSecondary, marginTop: 2 },

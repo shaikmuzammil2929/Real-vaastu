@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GraduationCap, BookOpen, Video, ArrowRight, Calendar } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
+import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { COLORS, CATEGORIES } from '../theme/theme';
 import { useApp } from '../context/AppContext';
@@ -44,6 +45,7 @@ export function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <ParchmentBackdrop />
       <BrandHeader />
       <ScrollView
         contentContainerStyle={styles.container}
@@ -240,7 +242,7 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bgParchment },
-  container: { padding: 16, paddingBottom: 32, gap: 16 },
+  container: { padding: 16, paddingBottom: 105, gap: 16 },
   heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroText: { flex: 1, paddingRight: 8 },
   heroTitle: { fontSize: 23, fontWeight: '800', color: COLORS.textPrimary },

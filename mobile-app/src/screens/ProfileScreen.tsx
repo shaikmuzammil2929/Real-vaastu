@@ -25,6 +25,7 @@ export function ProfileScreen() {
     enrolledCourseIds,
     purchasedBookIds,
     userId,
+    isAuthenticated,
     logout,
   } = useApp();
 
@@ -68,6 +69,26 @@ export function ProfileScreen() {
         </View>
 
         {/* Profile Summary Card */}
+        {!isAuthenticated && (
+          <View style={styles.card}>
+            <Text style={[styles.name, { fontSize: 14 }]}>Sign in to sync your account</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable
+                onPress={() => navigation.navigate('Login')}
+                style={[styles.primaryBtn, { flex: 1 }]}
+              >
+                <Text style={styles.primaryBtnText}>Login</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => navigation.navigate('Register')}
+                style={[styles.editPill, { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 }]}
+              >
+                <Text style={styles.editPillText}>Create Account</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{profile.initials || 'RK'}</Text>
