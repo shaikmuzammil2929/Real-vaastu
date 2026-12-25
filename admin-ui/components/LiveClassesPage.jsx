@@ -16,6 +16,7 @@ import {
   Layers,
   Loader2,
   ExternalLink,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '../../src/lib/api';
 
@@ -48,6 +49,8 @@ export function LiveClassesPage({
 
   const [selectedDay, setSelectedDay] = useState(10);
   const [editingId, setEditingId] = useState(null);
+  const [editModalItem, setEditModalItem] = useState(null);
+  const [savingEditModal, setSavingEditModal] = useState(false);
 
   const handleReset = () => {
     setTitle('');
@@ -141,6 +144,33 @@ export function LiveClassesPage({
       showToast(err.message || 'Failed to schedule class.', 'error');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSaveEditModal = async (e) => {
+    e.preventDefault();
+    if (!editModalItem?.id) return;
+    setSavingEditModal(true);
+    try {
+      await apiFetch(`/api/admin/upcoming-classes/${editModalItem.id}`, {
+        method: 'PUT',
+        auth: true,
+        body: {
+          course: editModalItem.course,
+          session: editModalItem.session,
+          date: editModalItem.date,
+          time: editModalItem.time,
+          meetingLink: editModalItem.meetingLink,
+          status: editModalItem.status,
+        },
+      });
+      showToast(`Class "${editModalItem.course}" updated!`);
+      setEditModalItem(null);
+      await onRefresh();
+    } catch (err) {
+      showToast(err.message || 'Failed to update class.', 'error');
+    } finally {
+      setSavingEditModal(false);
     }
   };
 
@@ -502,11 +532,17 @@ export function LiveClassesPage({
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        setEditingId(item.id);
-                        setTitle(item.course);
-                        setCourseCategory(item.session);
-                      }}
+                      onClick={() =>
+                        setEditModalItem({
+                          id: item.id,
+                          course: item.course || '',
+                          session: item.session || '',
+                          date: item.date || '',
+                          time: item.time || '',
+                          meetingLink: item.meetingLink || '',
+                          status: item.status || 'Scheduled',
+                        })
+                      }
                       aria-label={`Edit ${item.course}`}
                       className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-blue-50 cursor-pointer"
                     >
@@ -527,6 +563,117 @@ export function LiveClassesPage({
           </div>
         </div>
       </div>
+
+      {/* Direct Edit Upcoming Class Modal */}
+      {editModalItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleSaveEditModal}
+            className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-3.5 text-xs"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="text-sm font-extrabold text-slate-900">Edit Upcoming Class</h3>
+              <button
+                type="button"
+                onClick={() => setEditModalItem(null)}
+                aria-label="Close"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Class Title *</label>
+              <input
+                type="text"
+                required
+                value={editModalItem.course}
+                onChange={(e) => setEditModalItem((p) => ({ ...p, course: e.target.value }))}
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Session / Topic</label>
+              <input
+                type="text"
+                value={editModalItem.session}
+                onChange={(e) => setEditModalItem((p) => ({ ...p, session: e.target.value }))}
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Date</label>
+                <input
+                  type="text"
+                  value={editModalItem.date}
+                  onChange={(e) => setEditModalItem((p) => ({ ...p, date: e.target.value }))}
+                  placeholder="Dec 10, 2026"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Time</label>
+                <input
+                  type="text"
+                  value={editModalItem.time}
+                  onChange={(e) => setEditModalItem((p) => ({ ...p, time: e.target.value }))}
+                  placeholder="11:00 (60 min)"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Zoom / Meeting Link</label>
+              <input
+                type="url"
+                value={editModalItem.meetingLink}
+                onChange={(e) => setEditModalItem((p) => ({ ...p, meetingLink: e.target.value }))}
+                placeholder="https://zoom.us/j/..."
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Status</label>
+              <select
+                value={editModalItem.status}
+                onChange={(e) => setEditModalItem((p) => ({ ...p, status: e.target.value }))}
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600"
+              >
+                <option value="Scheduled">Scheduled</option>
+                <option value="Live">Live</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditModalItem(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEditModal}
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-60"
+              >
+                {savingEditModal ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
