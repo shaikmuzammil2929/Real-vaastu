@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GraduationCap, BookOpen, Video, ArrowRight, Calendar } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { BrandHeader } from '../components/BrandHeader';
 import { ParchmentBackdrop } from '../components/ParchmentBackdrop';
 import { CategoryGrid } from '../components/CategoryGrid';
@@ -37,6 +37,12 @@ export function HomeScreen() {
   const purchasedBooks = books.filter((b) => purchasedBookIds.includes(b.id));
   const featuredBook = purchasedBooks[0] || books[0];
   const recommended = courses.filter((c) => !enrolledCourseIds.includes(c.id));
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshAll();
+    }, [refreshAll])
+  );
 
   const greetingName =
     !profile.name || profile.name === 'Rajesh Kumar'

@@ -115,10 +115,12 @@ export function LiveClassesPage({
           body: payload,
         });
         const alreadyCourse = courses.some(
-          (c) =>
-            c.title.toLowerCase() === (courseCategory || title).trim().toLowerCase()
+          (c) => c.title.trim().toLowerCase() === title.trim().toLowerCase()
         );
         if (!alreadyCourse) {
+          const matchedParent = courses.find(
+            (c) => c.title.trim().toLowerCase() === courseCategory.trim().toLowerCase()
+          );
           await apiFetch('/api/admin/courses', {
             method: 'POST',
             auth: true,
@@ -126,10 +128,10 @@ export function LiveClassesPage({
               title: title.trim(),
               subtitle: courseCategory || 'Live Interactive Session',
               overview: `${title.trim()} — Live interactive class with Q&A.`,
-              category: 'Vasthu',
+              category: matchedParent?.category || 'Vasthu',
               sessions: '8 Sessions',
               type: 'Live Classes',
-              price: 3999,
+              price: matchedParent?.price || 3999,
               schedule: `${formattedDate} | ${timeVal} (${duration} min)`,
               meetingLink,
               published: true,

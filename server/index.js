@@ -576,7 +576,7 @@ app.get('/api/courses', (req, res) => {
     const q = `%${String(search).toLowerCase()}%`;
     params.push(q, q, q);
   }
-  sql += ' ORDER BY created_at ASC';
+  sql += ' ORDER BY created_at DESC';
   const rows = queryAll(sql, params);
   res.json({ courses: rows.map(formatCourse) });
 });
@@ -601,7 +601,7 @@ app.get('/api/books', (req, res) => {
     const q = `%${String(search).toLowerCase()}%`;
     params.push(q, q, q);
   }
-  sql += ' ORDER BY created_at ASC';
+  sql += ' ORDER BY created_at DESC';
   const rows = queryAll(sql, params);
   res.json({ books: rows.map(formatBook) });
 });
@@ -613,12 +613,14 @@ app.get('/api/books/:id', (req, res) => {
 });
 
 app.get('/api/categories', (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   const rows = queryAll('SELECT * FROM categories WHERE published = 1 ORDER BY name ASC');
   res.json({ categories: rows });
 });
 
 app.get('/api/upcoming-classes', (_req, res) => {
-  const rows = queryAll('SELECT * FROM upcoming_classes ORDER BY id ASC');
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const rows = queryAll('SELECT * FROM upcoming_classes ORDER BY id DESC');
   res.json({
     upcomingClasses: rows.map((r) => ({
       id: r.id,
