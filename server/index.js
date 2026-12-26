@@ -25,6 +25,7 @@ import {
   createZoomMeeting,
   deleteZoomMeeting,
   extractZoomMeetingId,
+  isValidZoomJoinUrl,
   checkZoomHealth,
 } from './services/zoom.js';
 import {
@@ -969,19 +970,46 @@ app.post('/api/payments/verify', (req, res) => {
 
 // ================= ADMIN ZOOM MEETING GENERATION =================
 
+app.get('/api/zoom/health', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const health = await checkZoomHealth();
+  if (!health.reachable) {
+    const status = health.code === 'ZOOM_APP_DISABLED' ? 424 : health.code === 'ZOOM_INVALID_CREDENTIALS' ? 401 : 500;
+    return res.status(status).json({
+      ok: false,
+      code: health.code || 'ZOOM_API_ERROR',
+      message: health.error || 'Zoom is not configured.',
+      action: health.action || '',
+    });
+  }
+  return res.json({ ok: true, provider: 'zoom_s2s_oauth' });
+});
+
 app.post('/api/admin/zoom/create-meeting', requireAdmin, async (req, res) => {
   try {
-    const { topic, startTime, durationMinutes, agenda } = req.body || {};
+    const { topic, startTime, startTimeIso, durationMinutes, agenda } = req.body || {};
     const meeting = await createZoomMeeting({
       topic: topic || 'RealVaastu Live Class',
-      startTime,
+      startTime: startTime || startTimeIso,
       durationMinutes,
       agenda,
     });
+    if (!isValidZoomJoinUrl(meeting.joinUrl)) {
+      return res.status(502).json({
+        success: false,
+        code: 'ZOOM_API_ERROR',
+        error: 'Zoom did not return a valid joinable meeting URL.',
+      });
+    }
     return res.status(201).json({ success: true, meeting });
   } catch (err) {
     console.error('Zoom create-meeting error:', err);
-    return res.status(500).json({ success: false, error: err.message || 'Failed to create Zoom meeting.' });
+    return res.status(err.httpStatus || 500).json({
+      success: false,
+      code: err.code || 'ZOOM_API_ERROR',
+      error: err.message || 'Failed to create Zoom meeting.',
+      action: err.action || '',
+    });
   }
 });
 
@@ -994,10 +1022,22 @@ app.post('/api/zoom/create-meeting', requireAdmin, async (req, res) => {
       durationMinutes,
       agenda,
     });
+    if (!isValidZoomJoinUrl(meeting.joinUrl)) {
+      return res.status(502).json({
+        success: false,
+        code: 'ZOOM_API_ERROR',
+        error: 'Zoom did not return a valid joinable meeting URL.',
+      });
+    }
     return res.status(201).json({ success: true, meeting });
   } catch (err) {
     console.error('Zoom create-meeting error:', err);
-    return res.status(500).json({ success: false, error: err.message || 'Failed to create Zoom meeting.' });
+    return res.status(err.httpStatus || 500).json({
+      success: false,
+      code: err.code || 'ZOOM_API_ERROR',
+      error: err.message || 'Failed to create Zoom meeting.',
+      action: err.action || '',
+    });
   }
 });
 
@@ -1117,6 +1157,9 @@ app.post('/api/admin/courses', requireAdmin, (req, res) => {
     if (!b.title || String(b.title).trim() === '') {
       return res.status(400).json({ error: 'Course title is required.' });
     }
+    if (b.meetingLink && String(b.meetingLink).includes('marketplace.zoom.us')) {
+      return res.status(400).json({ error: 'Invalid meeting link: marketplace.zoom.us is not a joinable Zoom meeting URL.' });
+    }
     const id = `c-${crypto.randomUUID().slice(0, 8)}`;
     runSql(
       `INSERT INTO courses (
@@ -1161,6 +1204,9 @@ app.put('/api/admin/courses/:id', requireAdmin, async (req, res) => {
     const b = req.body || {};
     if (b.title !== undefined && String(b.title).trim() === '') {
       return res.status(400).json({ error: 'Course title cannot be empty.' });
+    }
+    if (b.meetingLink && String(b.meetingLink).includes('marketplace.zoom.us')) {
+      return res.status(400).json({ error: 'Invalid meeting link: marketplace.zoom.us is not a joinable Zoom meeting URL.' });
     }
 
     const nextImage = b.image !== undefined ? String(b.image) : existing.image;

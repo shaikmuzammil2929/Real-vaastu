@@ -2,6 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Upload, Calendar, Link as LinkIcon, Check, Loader2, AlertCircle, Video } from 'lucide-react';
 import { apiFetch, uploadMediaFile } from '../../src/lib/api';
 
+const ZOOM_MEETING_URL_REGEX = /^https:\/\/([a-z0-9-]+\.)?zoom\.us\/(j|my)\/\d+/i;
+
+function isValidZoomJoinUrl(url) {
+  const trimmed = String(url || '').trim();
+  if (!trimmed || trimmed.includes('marketplace.zoom.us')) return false;
+  return ZOOM_MEETING_URL_REGEX.test(trimmed);
+}
+
 /**
  * Responsive Course / Class management form used inline on dashboard and in modal sheets.
  * Supports Add & Edit modes, real S3 cover image upload, and backend error reporting.
@@ -28,6 +36,7 @@ export function CourseManagementForm({ initialCourse = null, onSave, onCancel })
   const [submitting, setSubmitting] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [zoomError, setZoomError] = useState(null);
 
   useEffect(() => {
     if (initialCourse) {
@@ -63,6 +72,7 @@ export function CourseManagementForm({ initialCourse = null, onSave, onCancel })
 
   const handleGenerateZoom = async () => {
     setErrorMsg('');
+    setZoomError(null);
     setGeneratingZoom(true);
     try {
       const res = await apiFetch('/api/admin/zoom/create-meeting', {
@@ -73,12 +83,25 @@ export function CourseManagementForm({ initialCourse = null, onSave, onCancel })
           agenda: formData.description || 'RealVaastu Live Session',
         },
       });
-      if (res.meeting?.joinUrl) {
-        setFormData((prev) => ({ ...prev, meetingLink: res.meeting.joinUrl }));
-        setZoomInfo(res.meeting);
+      const joinUrl = res?.meeting?.joinUrl || '';
+      if (!isValidZoomJoinUrl(joinUrl)) {
+        setZoomError({
+          code: 'ZOOM_API_ERROR',
+          message: 'Zoom did not return a valid joinable meeting URL.',
+          action: 'Verify the Zoom app is active in Zoom Marketplace and try again.',
+        });
+        return;
       }
+      setFormData((prev) => ({ ...prev, meetingLink: joinUrl }));
+      setZoomInfo(res.meeting);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to generate Zoom meeting.');
+      setZoomError({
+        code: err.code || 'ZOOM_API_ERROR',
+        message: err.message || 'Failed to generate Zoom meeting.',
+        action:
+          err.action ||
+          'Open Zoom App Marketplace -> Manage -> Created Apps, activate the Server-to-Server OAuth app, or paste a valid Zoom join URL manually.',
+      });
     } finally {
       setGeneratingZoom(false);
     }
@@ -87,6 +110,10 @@ export function CourseManagementForm({ initialCourse = null, onSave, onCancel })
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    if (formData.meetingLink && formData.meetingLink.includes('marketplace.zoom.us')) {
+      setErrorMsg('Please enter a valid Zoom join URL (https://us02web.zoom.us/j/...), not marketplace.zoom.us.');
+      return;
+    }
     setSubmitting(true);
     try {
       if (onSave) {
@@ -136,6 +163,18 @@ export function CourseManagementForm({ initialCourse = null, onSave, onCancel })
         <div role="alert" className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {zoomError && (
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+          <div className="font-extrabold flex items-center gap-1.5 text-red-700">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{zoomError.code}: {zoomError.message}</span>
+          </div>
+          {zoomError.action && (
+            <p className="text-[11px] text-amber-800 leading-relaxed">{zoomError.action}</p>
+          )}
         </div>
       )}
 
