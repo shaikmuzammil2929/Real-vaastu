@@ -51,6 +51,8 @@ export function LiveClassesPage({
   const [editingId, setEditingId] = useState(null);
   const [editModalItem, setEditModalItem] = useState(null);
   const [savingEditModal, setSavingEditModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(false);
 
   const handleReset = () => {
     setTitle('');
@@ -66,24 +68,22 @@ export function LiveClassesPage({
     if (!title.trim()) return;
     setSubmitting(true);
     try {
-      let meetingLink = 'https://meet.realvaastu.in/live-session';
+      let meetingLink = '';
       if (mode === 'zoom') {
-        try {
-          const z = await apiFetch('/api/admin/zoom/create-meeting', {
-            method: 'POST',
-            auth: true,
-            body: {
-              topic: title.trim(),
-              durationMinutes: Number(duration) || 60,
-              agenda: courseCategory || 'RealVaastu Live Class',
-            },
-          });
-          if (z.meeting?.joinUrl) {
-            meetingLink = z.meeting.joinUrl;
-          }
-        } catch {
-          // Fallback to default room URL if Zoom app is not activated yet
+        const z = await apiFetch('/api/admin/zoom/create-meeting', {
+          method: 'POST',
+          auth: true,
+          body: {
+            topic: title.trim(),
+            startTime: `${dateVal}T${timeVal}:00+05:30`,
+            durationMinutes: Number(duration) || 60,
+            agenda: courseCategory || 'RealVaastu Live Class',
+          },
+        });
+        if (!z.meeting?.joinUrl) {
+          throw new Error('Zoom did not return a valid meeting join URL.');
         }
+        meetingLink = z.meeting.joinUrl;
       }
 
       const formattedDate = new Date(`${dateVal}T00:00:00`).toLocaleDateString('en-US', {
@@ -177,15 +177,24 @@ export function LiveClassesPage({
   };
 
   const handleDelete = async (item) => {
+    setDeleteTarget(item);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingItem(true);
     try {
-      await apiFetch(`/api/admin/upcoming-classes/${item.id}`, {
+      await apiFetch(`/api/admin/upcoming-classes/${deleteTarget.id}`, {
         method: 'DELETE',
         auth: true,
       });
-      showToast(`Removed "${item.course}".`);
+      showToast(`Removed "${deleteTarget.course}" and synced across Website & App.`);
+      setDeleteTarget(null);
       await onRefresh();
     } catch (err) {
       showToast(err.message || 'Failed to delete scheduled class.', 'error');
+    } finally {
+      setDeletingItem(false);
     }
   };
 
@@ -565,6 +574,40 @@ export function LiveClassesPage({
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+        >
+          <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 text-xs">
+            <h3 className="text-sm font-extrabold text-slate-900">Delete Live Class?</h3>
+            <p className="text-slate-600 leading-relaxed">
+              Are you sure you want to delete <strong>{deleteTarget.course}</strong>? It will be removed from the Admin Panel, Website, and Mobile App (and any linked Zoom meeting will be deleted).
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deletingItem}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deletingItem}
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-60"
+              >
+                {deletingItem ? 'Deleting...' : 'Delete Class'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Direct Edit Upcoming Class Modal */}
       {editModalItem && (

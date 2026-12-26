@@ -89,6 +89,28 @@ export async function createZoomMeeting({ topic, startTime, durationMinutes = 90
   };
 }
 
+export function extractZoomMeetingId(url) {
+  if (!url) return '';
+  const match = String(url).match(/zoom\.us\/j\/(\d+)/i);
+  return match ? match[1] : '';
+}
+
+export async function deleteZoomMeeting(meetingId) {
+  if (!meetingId) return;
+  const token = await getZoomAccessToken();
+  const res = await fetch(
+    `https://api.zoom.us/v2/meetings/${encodeURIComponent(meetingId)}`,
+    {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  if (!res.ok && res.status !== 404) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || `Zoom delete meeting failed (${res.status})`);
+  }
+}
+
 export async function checkZoomHealth() {
   if (!isZoomConfigured()) {
     return { configured: false, reachable: false };

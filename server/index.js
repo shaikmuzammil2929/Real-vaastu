@@ -21,7 +21,12 @@ import {
   extractS3KeyFromUrl,
   checkS3Health,
 } from './services/s3.js';
-import { createZoomMeeting, checkZoomHealth } from './services/zoom.js';
+import {
+  createZoomMeeting,
+  deleteZoomMeeting,
+  extractZoomMeetingId,
+  checkZoomHealth,
+} from './services/zoom.js';
 import {
   isRazorpayConfigured,
   createRazorpayOrder,
@@ -973,10 +978,35 @@ app.post('/api/admin/zoom/create-meeting', requireAdmin, async (req, res) => {
       durationMinutes,
       agenda,
     });
-    return res.status(201).json({ meeting });
+    return res.status(201).json({ success: true, meeting });
   } catch (err) {
     console.error('Zoom create-meeting error:', err);
-    return res.status(500).json({ error: err.message || 'Failed to create Zoom meeting.' });
+    return res.status(500).json({ success: false, error: err.message || 'Failed to create Zoom meeting.' });
+  }
+});
+
+app.post('/api/zoom/create-meeting', requireAdmin, async (req, res) => {
+  try {
+    const { topic, startTime, startTimeIso, durationMinutes, agenda } = req.body || {};
+    const meeting = await createZoomMeeting({
+      topic: topic || 'RealVaastu Live Class',
+      startTime: startTime || startTimeIso,
+      durationMinutes,
+      agenda,
+    });
+    return res.status(201).json({ success: true, meeting });
+  } catch (err) {
+    console.error('Zoom create-meeting error:', err);
+    return res.status(500).json({ success: false, error: err.message || 'Failed to create Zoom meeting.' });
+  }
+});
+
+app.delete('/api/admin/zoom/meetings/:meetingId', requireAdmin, async (req, res) => {
+  try {
+    await deleteZoomMeeting(req.params.meetingId);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message || 'Failed to delete Zoom meeting.' });
   }
 });
 
@@ -1195,6 +1225,10 @@ app.delete('/api/admin/courses/:id', requireAdmin, async (req, res) => {
   try {
     const existing = queryOne('SELECT * FROM courses WHERE id = ?', [req.params.id]);
     if (!existing) return res.status(404).json({ error: 'Course not found.' });
+    const zoomId = extractZoomMeetingId(existing.meeting_link);
+    if (zoomId) {
+      await deleteZoomMeeting(zoomId).catch((e) => console.warn('Zoom delete warning:', e.message));
+    }
     runSql('DELETE FROM courses WHERE id = ?', [req.params.id]);
     await safeDeleteS3UrlIfUnused(existing.image);
     await safeDeleteS3UrlIfUnused(existing.banner_image);
@@ -1505,9 +1539,13 @@ app.put('/api/admin/upcoming-classes/:id', requireAdmin, (req, res) => {
   return res.json({ success: true });
 });
 
-app.delete('/api/admin/upcoming-classes/:id', requireAdmin, (req, res) => {
-  const existing = queryOne('SELECT id FROM upcoming_classes WHERE id = ?', [req.params.id]);
+app.delete('/api/admin/upcoming-classes/:id', requireAdmin, async (req, res) => {
+  const existing = queryOne('SELECT * FROM upcoming_classes WHERE id = ?', [req.params.id]);
   if (!existing) return res.status(404).json({ error: 'Scheduled class not found.' });
+  const zoomId = extractZoomMeetingId(existing.meeting_link);
+  if (zoomId) {
+    await deleteZoomMeeting(zoomId).catch((e) => console.warn('Zoom delete warning:', e.message));
+  }
   runSql('DELETE FROM upcoming_classes WHERE id = ?', [req.params.id]);
   broadcastEvent('catalog_updated', { entity: 'upcoming_class', action: 'delete', id: req.params.id });
   return res.json({ success: true });
